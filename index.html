@@ -65,35 +65,62 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: Simple Check-In (Name + ID Last 3 Only, No Sidebar) -->
+    <!-- SCREEN 2: Customizable Check-In -->
     <section id="screen-register" class="screen hidden" aria-labelledby="regHeading">
       <div class="checkin-card">
         <div class="checkin-header">
           <div class="checkin-eyebrow" id="checkinEyebrow">快速登記</div>
           <h2 class="checkin-title" id="regHeading">準備好挑戰未？</h2>
-          <p class="checkin-sub" id="checkinSub">請輸入你的姓名及證件號碼最後 3 位字元。</p>
+          <p class="checkin-sub" id="checkinSub">請填寫以下參賽資料以開始挑戰。</p>
         </div>
 
         <form id="registrationForm" class="form-stack" novalidate>
           <div id="regErrorBox" class="alert-box alert-danger hidden" role="alert"></div>
 
-          <div class="field">
-            <label for="inputName" id="labelName">你的姓名</label>
-            <input id="inputName" type="text" autocomplete="off" placeholder="例如：陳美玲" required />
-          </div>
+          <div class="checkin-fields-grid">
+            <div class="field full-width">
+              <label for="inputName" id="labelName">你的姓名</label>
+              <input id="inputName" type="text" autocomplete="off" placeholder="例如：陳美玲" required />
+            </div>
 
-          <div class="field">
-            <label for="idDigit1" id="labelId3">證件最後 3 位字元</label>
-            <div class="id3-group" role="group" aria-label="Last 3 characters of ID">
-              <input id="idDigit1" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="First of last 3 ID characters" required />
-              <input id="idDigit2" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="Second of last 3 ID characters" required />
-              <input id="idDigit3" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="Third of last 3 ID characters" required />
+            <div class="field full-width" id="fieldWrapId3">
+              <label for="idDigit1" id="labelId3">證件最後 3 位字元</label>
+              <div class="id3-group" role="group" aria-label="Last 3 characters of ID">
+                <input id="idDigit1" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="First of last 3 ID characters" />
+                <input id="idDigit2" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="Second of last 3 ID characters" />
+                <input id="idDigit3" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="Third of last 3 ID characters" />
+              </div>
+            </div>
+
+            <div class="field hidden" id="fieldWrapMobile">
+              <label for="inputMobile" id="labelMobile">手提電話</label>
+              <input id="inputMobile" type="tel" autocomplete="off" placeholder="例如：6612 3456" />
+            </div>
+
+            <div class="field hidden" id="fieldWrapEmail">
+              <label for="inputEmail" id="labelEmail">電郵地址</label>
+              <input id="inputEmail" type="email" autocomplete="off" placeholder="例如：name@um.edu.mo" />
+            </div>
+
+            <div class="field hidden" id="fieldWrapWechat">
+              <label for="inputWechat" id="labelWechat">微信號（WeChat ID）</label>
+              <input id="inputWechat" type="text" autocomplete="off" placeholder="例如：wxid_example" />
+            </div>
+
+            <div class="field hidden" id="fieldWrapCustom">
+              <label for="inputCustomField" id="labelCustomField">自訂欄位</label>
+              <input id="inputCustomField" type="text" autocomplete="off" placeholder="請輸入資料" />
             </div>
           </div>
 
           <label class="consent-pill">
             <input type="checkbox" id="checkConsent" required />
             <span id="consentText">本人確認為澳門大學開放日學生、僅參加一次，並同意遵守比賽規則。</span>
+          </label>
+
+          <label class="consent-pill legal">
+            <input type="checkbox" id="checkDataConsent" required />
+            <span id="consentDataText">參加者點擊開始即代表同意遞交上述資料予大西洋銀行以用作參與本遊戲之用並確實相關資料正確無誤。如上述資料因輸入不正確或因任何設備/系統/軟件不兼容或網絡問題而導致參加失敗，大西洋銀行概不負責任何上述衍生之問題。</span>
           </label>
 
           <div class="checkin-actions">
@@ -337,6 +364,7 @@
         <!-- TAB 4: Settings (iPad-Optimized) -->
         <div id="admin-tab-settings" class="admin-tab-panel hidden">
           <div class="settings-grid">
+            <!-- 1. Text Size -->
             <div class="setting-item full-span">
               <div class="text-size-row">
                 <div>
@@ -353,6 +381,108 @@
               <div class="text-size-preview" id="textSizePreview">預覽文字：BNU 理財智醒挑戰賽 — 快人一步・精明消費・贏大獎！</div>
             </div>
 
+            <!-- 2. Personal Information Fields Customizer -->
+            <div class="setting-item full-span">
+              <div>
+                <h4 id="setFieldsTitle">開始前收集之個人資料欄位</h4>
+                <p id="setFieldsDesc">自訂參賽者開始前需填寫的資料欄位（姓名為預設必填）。</p>
+              </div>
+              <div class="field-toggle-grid">
+                <label class="consent-pill"><input type="checkbox" id="setFieldId3" /><span id="fieldToggleId3Label">證件最後 3 位字元</span></label>
+                <label class="consent-pill"><input type="checkbox" id="setFieldMobile" /><span id="fieldToggleMobileLabel">手提電話（Mobile Number）</span></label>
+                <label class="consent-pill"><input type="checkbox" id="setFieldEmail" /><span id="fieldToggleEmailLabel">電郵地址（Email Address）</span></label>
+                <label class="consent-pill"><input type="checkbox" id="setFieldWechat" /><span id="fieldToggleWechatLabel">微信號（WeChat ID）</span></label>
+                <label class="consent-pill"><input type="checkbox" id="setFieldCustom" /><span id="fieldToggleCustomLabel">自訂欄位（Customizable Field）</span></label>
+              </div>
+              <div id="customFieldConfigBox" class="custom-field-config hidden">
+                <div class="field">
+                  <label for="setCustomLabelZh" id="customFieldZhLabel">自訂欄位名稱（中文）</label>
+                  <input id="setCustomLabelZh" type="text" placeholder="例如：學院 / 學系" />
+                </div>
+                <div class="field">
+                  <label for="setCustomLabelEn" id="customFieldEnLabel">自訂欄位名稱（英文）</label>
+                  <input id="setCustomLabelEn" type="text" placeholder="e.g., Faculty / Department" />
+                </div>
+                <label class="consent-pill" style="min-height:52px; align-items:center;"><input type="checkbox" id="setCustomRequired" /><span id="customFieldReqLabel">設為必填</span></label>
+              </div>
+            </div>
+
+            <!-- 3. Custom Quiz Timer (Minutes + Seconds) -->
+            <div class="setting-item">
+              <div>
+                <h4 id="setTimeTitle">限時設定（分 / 秒）</h4>
+                <p id="setTimeDesc">自由設定作答時間，系統同時精準記錄毫秒級完成時間。</p>
+              </div>
+              <div class="time-split-row">
+                <div class="field">
+                  <label for="settingDurationMin" id="labelMinutes">分鐘</label>
+                  <input type="number" id="settingDurationMin" min="0" max="60" value="5" />
+                </div>
+                <div class="field">
+                  <label for="settingDurationSec" id="labelSeconds">秒</label>
+                  <input type="number" id="settingDurationSec" min="0" max="59" value="0" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Competition Deadline & Ceremony Lock -->
+            <div class="setting-item">
+              <div>
+                <h4 id="setDeadlineTitle">比賽截止時間及頒獎鎖定</h4>
+                <p id="setDeadlineDesc">到達指定日期及時間後，遊戲將自動鎖定並只顯示前 10 名頒獎典禮排行榜畫面。</p>
+              </div>
+              <label class="consent-pill"><input type="checkbox" id="settingDeadlineEnabled" /><span id="deadlineEnableLabel">啟用截止時間自動鎖定</span></label>
+              <div class="field">
+                <label for="settingDeadlineTime" id="deadlineTimeLabel">截止日期及時間</label>
+                <input type="datetime-local" id="settingDeadlineTime" />
+              </div>
+            </div>
+
+            <!-- 5. Prizes & Awards Customizer (1 to 10 Ranks) -->
+            <div class="setting-item full-span">
+              <div class="text-size-row">
+                <div>
+                  <h4 id="setPrizesTitle">獎項數量及名稱設定（第 1 – 10 名）</h4>
+                  <p id="setPrizesDesc">自訂得獎名額（1 至 10 名）及各名次獎品名稱，將即時顯示於頒獎典禮畫面。</p>
+                </div>
+                <div class="field" style="min-width: 180px;">
+                  <label for="settingPrizeCount" id="prizeCountLabel">設獎名次數量</label>
+                  <select id="settingPrizeCount">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                </div>
+              </div>
+              <div class="prizes-editor-list" id="prizesEditorList"></div>
+            </div>
+
+            <!-- 6. Device Label (Multi-iPad Merge) -->
+            <div class="setting-item">
+              <div>
+                <h4 id="setDeviceTitle">本機名稱（多部 iPad 合併用）</h4>
+                <p id="setDeviceDesc">為此 iPad 標記名稱（例如 iPad-1、iPad-2），合併多機紀錄時一目了然。</p>
+              </div>
+              <div class="field"><input type="text" id="settingDeviceName" maxlength="24" placeholder="iPad-1" /></div>
+            </div>
+
+            <!-- 7. Staff PIN -->
+            <div class="setting-item">
+              <div>
+                <h4 id="setPinTitle">職員管理密碼（PIN）</h4>
+                <p id="setPinDesc">進入主辦方管理後台的密碼（預設：<code>2026</code>）。</p>
+              </div>
+              <div class="field"><input type="text" id="settingPin" maxlength="8" /></div>
+            </div>
+
+            <!-- 8. Randomize -->
             <div class="setting-item">
               <div>
                 <h4 id="setRandTitle">隨機排列題目及選項</h4>
@@ -361,6 +491,7 @@
               <label class="consent-pill"><input type="checkbox" id="settingRandomize" /><span id="setRandCheck">啟用隨機排列（建議）</span></label>
             </div>
 
+            <!-- 9. Show Score -->
             <div class="setting-item">
               <div>
                 <h4 id="setScoreTitle">完成後顯示總分</h4>
@@ -368,28 +499,42 @@
               </div>
               <label class="consent-pill"><input type="checkbox" id="settingShowScore" /><span id="setScoreCheck">顯示總分</span></label>
             </div>
-
-            <div class="setting-item">
-              <div>
-                <h4 id="setTimeTitle">限時設定（分鐘）</h4>
-                <p id="setTimeDesc">預設為 5 分鐘，系統會同步精準記錄毫秒級完成時間。</p>
-              </div>
-              <div class="field"><input type="number" id="settingDurationMin" min="1" max="30" value="5" /></div>
-            </div>
-
-            <div class="setting-item">
-              <div>
-                <h4 id="setPinTitle">職員管理密碼（PIN）</h4>
-                <p id="setPinDesc">進入主辦方管理後台的密碼（預設：<code>2026</code>）。</p>
-              </div>
-              <div class="field"><input type="text" id="settingPin" maxlength="8" /></div>
-            </div>
           </div>
 
           <div style="margin-top: 22px; display:flex; align-items:center; gap:14px;">
             <button type="button" class="btn btn-primary btn-lg" id="btnSaveSettings">儲存設定</button>
             <span id="settingsSavedMsg" style="font-size: 15px; font-weight: 800; color: var(--emerald);" class="hidden">已儲存！</span>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 7: Prize Presentation Ceremony (Top 10 Official Ranking) -->
+    <section id="screen-ceremony" class="screen hidden" aria-labelledby="ceremonyHeading">
+      <div class="ceremony-shell">
+        <div class="ceremony-hero">
+          <div>
+            <div class="ceremony-eyebrow" id="ceremonyEyebrow">BNU 理財智醒挑戰賽 • 官方得獎榜</div>
+            <h1 class="ceremony-title" id="ceremonyHeading">頒獎典禮得獎名單</h1>
+            <p class="ceremony-sub" id="ceremonySub">恭喜以下前 10 名理財智醒達人！</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button type="button" class="btn btn-play btn-lg" id="btnCeremonyCelebrate">放彩紙慶祝！</button>
+          </div>
+        </div>
+
+        <div id="ceremonyClosedBanner" class="alert-box alert-info hidden"></div>
+
+        <div id="ceremonyEmptyBox" class="ceremony-empty hidden"></div>
+
+        <div id="ceremonyTop3Wrap" class="hidden">
+          <h2 class="ceremony-section-title" id="ceremonyTop3Title">三甲榮譽榜</h2>
+          <div class="podium-grid" id="ceremonyPodium"></div>
+        </div>
+
+        <div id="ceremonyRestWrap" class="ceremony-rest-card hidden">
+          <h2 class="ceremony-section-title" id="ceremonyRestTitle">第 4 至 10 名排行榜</h2>
+          <div class="ceremony-rest-list" id="ceremonyRestList"></div>
         </div>
       </div>
     </section>

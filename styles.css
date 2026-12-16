@@ -489,16 +489,19 @@ button {
 }
 
 .field input[type="text"],
+.field input[type="tel"],
+.field input[type="email"],
 .field input[type="password"],
-.field input[type="number"] {
+.field input[type="number"],
+.field input[type="datetime-local"] {
   width: 100%;
-  min-height: 54px;
-  padding: 12px 18px;
+  min-height: 52px;
+  padding: 11px 16px;
   border-radius: 16px;
   border: 2px solid var(--border-tile);
   background: var(--bg-tile);
   color: var(--text-primary);
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 600;
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
@@ -519,13 +522,13 @@ button {
 }
 
 .id3-box {
-  height: 64px;
+  height: 60px;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
   text-transform: uppercase;
-  border-radius: 18px;
+  border-radius: 16px;
   border: 2px solid var(--border-tile);
   background: var(--bg-tile);
   color: var(--bnu-navy);
@@ -547,21 +550,30 @@ button {
 
 .consent-pill {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
   border-radius: 16px;
   background: var(--bg-tile);
   border: 1.5px solid var(--border-tile);
   cursor: pointer;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.consent-pill.legal {
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: #F8FAFC;
+  line-height: 1.55;
 }
 
 .consent-pill input[type="checkbox"] {
   width: 22px;
   height: 22px;
+  margin-top: 2px;
   accent-color: var(--bnu-blue);
   flex-shrink: 0;
   cursor: pointer;
@@ -1637,6 +1649,364 @@ button {
   white-space: nowrap;
 }
 
+/* Check-in Card Responsive Width */
+.checkin-card {
+  max-width: 660px;
+}
+
+.checkin-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.checkin-fields-grid .field.full-width {
+  grid-column: 1 / -1;
+}
+
+/* Settings: Personal Info Fields, Time Split & Prizes Customizer */
+.field-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.custom-field-config {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-tile);
+}
+
+.time-split-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.prizes-editor-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.prize-tier-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-tile);
+}
+
+.prize-rank-chip {
+  min-width: 96px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bnu-blue-soft);
+  color: var(--bnu-navy);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.prize-rank-chip.rank-1 { background: #FEF3C7; color: #92400E; }
+.prize-rank-chip.rank-2 { background: #E2E8F0; color: #334155; }
+.prize-rank-chip.rank-3 { background: #FFEDD5; color: #9A3412; }
+
+.prize-tier-row input {
+  flex: 1;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-tile);
+  background: var(--bg-tile);
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.prize-tier-row input:focus {
+  outline: none;
+  background: #FFFFFF;
+  border-color: var(--bnu-blue);
+}
+
+.status-dup {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FCD34D;
+  margin-left: 6px;
+}
+
+.device-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--bg-tile);
+  border: 1px solid var(--border-tile);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   SCREEN 7: Prize Presentation Ceremony (Top 10 Podium & Ranking)
+   ========================================================================== */
+.ceremony-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ceremony-hero {
+  background: linear-gradient(135deg, var(--bnu-navy) 0%, #00358E 60%, #0A46A8 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-card);
+  padding: 34px 40px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.ceremony-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: linear-gradient(90deg, #F59E0B 0%, #FDE047 50%, var(--bnu-red) 100%);
+}
+
+.ceremony-eyebrow {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #FDE047;
+  margin-bottom: 6px;
+}
+
+.ceremony-title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.ceremony-sub {
+  margin: 8px 0 0;
+  font-size: calc(16px * var(--text-scale));
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ceremony-section-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bnu-navy);
+}
+
+.podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.podium-card {
+  background: var(--bg-card);
+  border-radius: 24px;
+  padding: 26px 24px;
+  box-shadow: var(--shadow-card);
+  border: 2px solid var(--border-tile);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  position: relative;
+  animation: popIn 480ms var(--ios-bounce) both;
+}
+
+.podium-card.gold {
+  border-color: #F59E0B;
+  background: linear-gradient(180deg, #FFFDF2 0%, #FFFFFF 45%);
+  box-shadow: 0 18px 40px rgba(245, 158, 11, 0.18);
+}
+
+.podium-card.silver {
+  border-color: #94A3B8;
+  background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 45%);
+}
+
+.podium-card.bronze {
+  border-color: #EA580C;
+  background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 45%);
+}
+
+.podium-medal {
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.podium-card.gold .podium-medal { background: #FEF3C7; color: #B45309; }
+.podium-card.silver .podium-medal { background: #E2E8F0; color: #334155; }
+.podium-card.bronze .podium-medal { background: #FFEDD5; color: #9A3412; }
+
+.podium-place {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.podium-card.gold .podium-place { color: #B45309; }
+
+.podium-name {
+  margin: 0;
+  font-size: calc(24px * var(--text-scale));
+  font-weight: 900;
+  color: var(--bnu-navy);
+  line-height: 1.2;
+}
+
+.podium-id {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.podium-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.podium-stat-pill {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bnu-blue-soft);
+  color: var(--bnu-navy);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.podium-prize-tag {
+  margin-top: auto;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--bnu-navy);
+  color: #FFFFFF;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.podium-card.gold .podium-prize-tag {
+  background: linear-gradient(90deg, #D97706 0%, #B45309 100%);
+}
+
+.ceremony-rest-card {
+  background: var(--bg-card);
+  border-radius: 24px;
+  padding: 24px 28px;
+  box-shadow: var(--shadow-soft);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.ceremony-rest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ceremony-row {
+  display: grid;
+  grid-template-columns: 64px 1.2fr auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--bg-tile);
+  border: 1.5px solid var(--border-tile);
+}
+
+.ceremony-rank-num {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--bnu-navy);
+  text-align: center;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-tile);
+  border-radius: 12px;
+  padding: 6px 0;
+}
+
+.ceremony-row-name {
+  font-size: calc(17px * var(--text-scale));
+  font-weight: 800;
+  color: var(--bnu-navy);
+}
+
+.ceremony-row-prize {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--amber-soft);
+  color: #92400E;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ceremony-row-score {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ceremony-empty {
+  background: var(--bg-card);
+  border-radius: 24px;
+  padding: 48px 32px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+}
+
 /* ==========================================================================
    Responsive (iPad Portrait & Narrow Screens)
    ========================================================================== */
@@ -1672,10 +2042,20 @@ button {
   .admin-stats-strip {
     grid-template-columns: repeat(2, 1fr);
   }
+
+  .podium-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prizes-editor-list,
+  .custom-field-config {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 720px) {
   .settings-grid,
+  .checkin-fields-grid,
   .q-card-options,
   .editor-row-3,
   .editor-options-grid {
@@ -1684,6 +2064,15 @@ button {
 
   .text-size-picker {
     width: 100%;
+  }
+
+  .ceremony-row {
+    grid-template-columns: 52px 1fr;
+    gap: 10px;
+  }
+
+  .ceremony-row-score {
+    text-align: left;
   }
 }
 
@@ -1695,4 +2084,5 @@ button {
   .options-grid { grid-template-columns: 1fr; }
   .quiz-hud { flex-wrap: wrap; }
   .hud-progress { order: 3; max-width: none; width: 100%; }
+  .ceremony-hero { padding: 24px 20px; }
 }

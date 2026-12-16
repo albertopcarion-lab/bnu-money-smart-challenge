@@ -1,6 +1,12 @@
 /**
  * BNU Money Smart Challenge — Bilingual (HK Traditional Chinese & English) iPadOS Game Engine
- * Includes Backend Question & Answer Customizer (Main Quiz + Tie-Breakers, Add/Edit/Delete/Import/Export/Reset)
+ * Features:
+ *  - Customizable Check-In Personal Info Fields (ID Last 3, Mobile, Email, WeChat, Custom Field)
+ *  - Dual Legal Consent Enforcement (Exact EN & CN BNU Disclaimer)
+ *  - Customizable Quiz Timer (Minutes + Seconds) & Millisecond Precision Tracking
+ *  - Multi-Device JSON Merge with Cross-Device Duplicate Detection
+ *  - Competition Deadline Auto-Lock & Top-10 Prize Presentation Ceremony Screen
+ *  - Customizable Prize Tiers (1–10 Ranks) & Question/Answer Editor
  */
 (function () {
   'use strict';
@@ -12,6 +18,30 @@
 
   const TEXT_SCALES = [0.9, 1, 1.15, 1.3];
 
+  const DEFAULT_PRIZES = [
+    { zh: '無線耳機乙副', en: 'Wireless Headphones' },
+    { zh: '亞軍精選獎品', en: 'Runner-Up Prize' },
+    { zh: '季軍精選獎品', en: '3rd Place Prize' },
+    { zh: '第 4 名優異獎', en: '4th Place Merit Prize' },
+    { zh: '第 5 名優異獎', en: '5th Place Merit Prize' },
+    { zh: '第 6 名優異獎', en: '6th Place Merit Prize' },
+    { zh: '第 7 名優異獎', en: '7th Place Merit Prize' },
+    { zh: '第 8 名優異獎', en: '8th Place Merit Prize' },
+    { zh: '第 9 名優異獎', en: '9th Place Merit Prize' },
+    { zh: '第 10 名優異獎', en: '10th Place Merit Prize' }
+  ];
+
+  const DEFAULT_FIELDS = {
+    id3: true,
+    mobile: false,
+    email: false,
+    wechat: false,
+    customEnabled: false,
+    customLabelZh: '學院 / 學系',
+    customLabelEn: 'Faculty / Department',
+    customRequired: false
+  };
+
   const DEFAULT_SETTINGS = {
     randomize: true,
     showScore: false,
@@ -19,7 +49,13 @@
     pin: '2026',
     sound: true,
     lang: window.BNU_DEFAULT_LANG || 'zh-HK',
-    textScale: 1
+    textScale: 1,
+    deviceName: 'iPad-1',
+    fields: DEFAULT_FIELDS,
+    deadlineEnabled: false,
+    deadlineTime: '',
+    prizeCount: 1,
+    prizes: DEFAULT_PRIZES
   };
 
   const memStore = {};
@@ -44,6 +80,27 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function loadSettings() {
+    const raw = storage.get(STORAGE_SETTINGS, {}) || {};
+    const merged = Object.assign({}, deepClone(DEFAULT_SETTINGS), raw);
+    merged.fields = Object.assign({}, deepClone(DEFAULT_FIELDS), raw.fields || {});
+    if (!Array.isArray(merged.prizes) || merged.prizes.length < 10) {
+      const base = deepClone(DEFAULT_PRIZES);
+      if (Array.isArray(merged.prizes)) {
+        merged.prizes.forEach((p, idx) => {
+          if (idx < 10 && p) base[idx] = { zh: p.zh || base[idx].zh, en: p.en || base[idx].en };
+        });
+      }
+      merged.prizes = base;
+    }
+    if (!DATA.i18n[merged.lang]) merged.lang = 'zh-HK';
+    if (!TEXT_SCALES.includes(Number(merged.textScale))) merged.textScale = 1;
+    merged.prizeCount = Math.max(1, Math.min(10, parseInt(merged.prizeCount, 10) || 1));
+    merged.durationSeconds = Math.max(10, parseInt(merged.durationSeconds, 10) || 300);
+    if (!merged.deviceName) merged.deviceName = 'iPad-1';
+    return merged;
+  }
+
   function loadBank() {
     const saved = storage.get(STORAGE_BANK, null);
     if (saved && Array.isArray(saved.questions) && saved.questions.length > 0 && Array.isArray(saved.tieBreakers)) {
@@ -60,9 +117,7 @@
     updateIntroChips();
   }
 
-  let settings = Object.assign({}, DEFAULT_SETTINGS, storage.get(STORAGE_SETTINGS, {}));
-  if (!DATA.i18n[settings.lang]) settings.lang = 'zh-HK';
-  if (!TEXT_SCALES.includes(Number(settings.textScale))) settings.textScale = 1;
+  let settings = loadSettings();
   let attempts = storage.get(STORAGE_ATTEMPTS, []);
   let bank = loadBank();
 
@@ -82,8 +137,8 @@
   let tbAnswerVisible = false;
 
   // Question Editor state
-  let bankViewMode = 'main'; // 'main' | 'tie'
-  let bankRoundFilter = 'all'; // 'all' | '1' | '2' | '3'
+  let bankViewMode = 'main';
+  let bankRoundFilter = 'all';
   let editorDraft = null;
 
   const $ = (id) => document.getElementById(id);
@@ -95,12 +150,32 @@
     roundIntro: $('screen-round-intro'),
     quiz: $('screen-quiz'),
     complete: $('screen-complete'),
-    admin: $('screen-admin')
+    admin: $('screen-admin'),
+    ceremony: $('screen-ceremony')
   };
 
   // ---------------------------------------------------------------------------
-  // Dynamic Question Bank Helpers
+  // Deadline & Dynamic Helpers
   // ---------------------------------------------------------------------------
+  function isDeadlinePassed() {
+    if (!settings.deadlineEnabled || !settings.deadlineTime) return false;
+    const target = new Date(settings.deadlineTime).getTime();
+    if (Number.isNaN(target)) return false;
+    return Date.now() >= target;
+  }
+
+  function enforceDeadlineIfNeeded() {
+    if (!isDeadlinePassed()) return false;
+    if (activeScreen === 'admin') return true; // Organiser can stay inside admin
+    if (activeSession) {
+      finishQuizSession(true);
+    }
+    if (activeScreen !== 'ceremony') {
+      openCeremonyScreen(true);
+    }
+    return true;
+  }
+
   function getActiveMaxScore() {
     return bank.questions.reduce((sum, q) => sum + (Number(q.points) || 1), 0);
   }
@@ -113,11 +188,44 @@
     return q[lang] || q['zh-HK'] || q.en;
   }
 
+  function getPrizeText(rankIndexZeroBased) {
+    if (rankIndexZeroBased >= settings.prizeCount) return '';
+    const p = settings.prizes[rankIndexZeroBased];
+    if (!p) return '';
+    return settings.lang === 'zh-HK' ? (p.zh || p.en || '') : (p.en || p.zh || '');
+  }
+
   function updateIntroChips() {
     const t = T();
     const activeRoundsCount = getActiveRounds().length;
     $('chipRounds').textContent = t.chipRounds(activeRoundsCount, bank.questions.length);
-    $('welcomeTimeLimit').textContent = t.chipTimer(Math.round(settings.durationSeconds / 60));
+
+    const mins = Math.floor(settings.durationSeconds / 60);
+    const secs = settings.durationSeconds % 60;
+    $('welcomeTimeLimit').textContent = t.chipTimerExact(mins, secs);
+
+    const topPrize = getPrizeText(0);
+    if (settings.prizeCount > 1) {
+      $('chipPrize').textContent = settings.lang === 'zh-HK'
+        ? `${settings.prizeCount} 個獎項 • ${topPrize}`
+        : `${settings.prizeCount} Prizes • ${topPrize}`;
+    } else {
+      $('chipPrize').textContent = topPrize || t.chipPrize;
+    }
+  }
+
+  function applyCheckInFieldVisibility() {
+    const f = settings.fields;
+    $('fieldWrapId3').classList.toggle('hidden', !f.id3);
+    $('fieldWrapMobile').classList.toggle('hidden', !f.mobile);
+    $('fieldWrapEmail').classList.toggle('hidden', !f.email);
+    $('fieldWrapWechat').classList.toggle('hidden', !f.wechat);
+    $('fieldWrapCustom').classList.toggle('hidden', !f.customEnabled);
+
+    const customLbl = settings.lang === 'zh-HK'
+      ? (f.customLabelZh || f.customLabelEn || '自訂欄位')
+      : (f.customLabelEn || f.customLabelZh || 'Custom Field');
+    $('labelCustomField').textContent = customLbl;
   }
 
   // ---------------------------------------------------------------------------
@@ -139,19 +247,27 @@
     $('heroHeading').textContent = t.introTitle;
     $('introTagline').textContent = t.introTagline;
     updateIntroChips();
-    $('chipPrize').textContent = t.chipPrize;
     $('playNowLabel').textContent = t.playNow;
 
     // Check-in
     $('checkinEyebrow').textContent = t.checkinEyebrow;
     $('regHeading').textContent = t.checkinTitle;
-    $('checkinSub').textContent = t.checkinSub;
+    $('checkinSub').textContent = t.checkinSubDynamic;
     $('labelName').textContent = t.labelName;
     $('inputName').placeholder = t.placeholderName;
     $('labelId3').textContent = t.labelId3;
+    $('labelMobile').textContent = t.labelMobile;
+    $('inputMobile').placeholder = t.placeholderMobile;
+    $('labelEmail').textContent = t.labelEmail;
+    $('inputEmail').placeholder = t.placeholderEmail;
+    $('labelWechat').textContent = t.labelWechat;
+    $('inputWechat').placeholder = t.placeholderWechat;
+    $('inputCustomField').placeholder = t.placeholderCustom;
     $('consentText').textContent = t.consentText;
+    $('consentDataText').textContent = t.consentDataText;
     $('btnBackToWelcome').textContent = t.backBtn;
     $('startGameLabel').textContent = t.startGameBtn;
+    applyCheckInFieldVisibility();
 
     // Quiz hint
     $('quizHint').textContent = t.quizHint;
@@ -167,6 +283,7 @@
     // Organiser static labels
     $('adminEyebrow').textContent = t.adminEyebrow;
     $('adminHeading').textContent = t.adminTitle;
+    $('btnOpenCeremony').textContent = t.openCeremonyBtn;
     $('btnExitAdmin').textContent = t.backToGame;
     $('tabLeaderboard').textContent = t.tabLeaderboard;
     $('tabTiebreaker').textContent = t.tabTiebreaker;
@@ -177,11 +294,12 @@
     $('statFastestLabel').textContent = t.statFastest;
     $('statAvgScoreLabel').textContent = t.statAvgScore;
     $('tieAlertBanner').innerHTML = t.tieAlert;
+    $('btnMergeDevices').textContent = t.mergeDevicesBtn;
+    $('btnExportJson').textContent = t.exportDeviceBtn;
     $('btnExportCsv').textContent = t.exportCsv;
-    $('btnExportJson').textContent = t.backupJson;
     $('btnClearAttempts').textContent = t.clearAll;
     $('leaderboardHeadRow').innerHTML = `
-      <th>${t.colRank}</th><th>${t.colPlayer}</th><th>${t.colId3}</th>
+      <th>${t.colRank}</th><th>${t.colPlayer}</th><th>${t.colInfo}</th><th>${t.colDevice}</th>
       <th>${t.colScore}</th><th>${t.colRounds}</th><th>${t.colTime}</th>
       <th>${t.colStatus}</th><th>${t.colActions}</th>
     `;
@@ -213,7 +331,7 @@
     $('btnTbReset').textContent = t.tbReset;
     $('tbKeepHiddenNote').textContent = t.tbKeepHidden;
 
-    // Settings
+    // Settings labels
     $('setTextSizeTitle').textContent = t.setTextSizeTitle;
     $('setTextSizeDesc').textContent = t.setTextSizeDesc;
     $('sizeBtnS').textContent = t.sizeS;
@@ -227,18 +345,52 @@
     $('filterR3Btn').textContent = `${DATA.rounds[2][settings.lang].code} • ${DATA.rounds[2][settings.lang].name}`;
     applyTextScale(settings.textScale, false);
 
+    $('setFieldsTitle').textContent = t.setFieldsTitle;
+    $('setFieldsDesc').textContent = t.setFieldsDesc;
+    $('fieldToggleId3Label').textContent = t.fieldToggleId3;
+    $('fieldToggleMobileLabel').textContent = t.fieldToggleMobile;
+    $('fieldToggleEmailLabel').textContent = t.fieldToggleEmail;
+    $('fieldToggleWechatLabel').textContent = t.fieldToggleWechat;
+    $('fieldToggleCustomLabel').textContent = t.fieldToggleCustom;
+    $('customFieldZhLabel').textContent = t.customFieldZhLabel;
+    $('customFieldEnLabel').textContent = t.customFieldEnLabel;
+    $('customFieldReqLabel').textContent = t.customFieldReqLabel;
+
+    $('setTimeTitle').textContent = t.setTimeTitle;
+    $('setTimeDesc').textContent = t.setTimeDesc;
+    $('labelMinutes').textContent = t.labelMinutes;
+    $('labelSeconds').textContent = t.labelSeconds;
+
+    $('setDeadlineTitle').textContent = t.setDeadlineTitle;
+    $('setDeadlineDesc').textContent = t.setDeadlineDesc;
+    $('deadlineEnableLabel').textContent = t.deadlineEnableCheck;
+    $('deadlineTimeLabel').textContent = t.deadlineTimeLabel;
+
+    $('setPrizesTitle').textContent = t.setPrizesTitle;
+    $('setPrizesDesc').textContent = t.setPrizesDesc;
+    $('prizeCountLabel').textContent = t.prizeCountLabel;
+
+    $('setDeviceTitle').textContent = t.setDeviceTitle;
+    $('setDeviceDesc').textContent = t.setDeviceDesc;
+
     $('setRandTitle').textContent = t.setRandTitle;
     $('setRandDesc').textContent = t.setRandDesc;
     $('setRandCheck').textContent = t.setRandCheck;
     $('setScoreTitle').textContent = t.setScoreTitle;
     $('setScoreDesc').textContent = t.setScoreDesc;
     $('setScoreCheck').textContent = t.setScoreCheck;
-    $('setTimeTitle').textContent = t.setTimeTitle;
-    $('setTimeDesc').textContent = t.setTimeDesc;
     $('setPinTitle').textContent = t.setPinTitle;
     $('setPinDesc').innerHTML = t.setPinDesc;
     $('btnSaveSettings').textContent = t.saveSettings;
     $('settingsSavedMsg').textContent = t.savedMsg;
+
+    // Ceremony static labels
+    $('ceremonyEyebrow').textContent = t.ceremonyEyebrow;
+    $('ceremonyHeading').textContent = t.ceremonyTitle;
+    $('ceremonySub').textContent = t.ceremonySub;
+    $('btnCeremonyCelebrate').textContent = t.ceremonyCelebrate;
+    $('ceremonyTop3Title').textContent = t.ceremonyTop3Title;
+    $('ceremonyRestTitle').textContent = t.ceremonyRestTitle;
 
     // Modals
     $('modalRulesTitle').textContent = t.rulesTitle;
@@ -254,9 +406,10 @@
     $('btnUnlockPin').textContent = t.unlock;
     $('btnCloseDetailModal').textContent = t.close;
 
-    // Re-render dynamic lists
+    // Re-render dynamic views
     renderRulesModal();
     renderQuestionBankTable();
+    renderPrizesEditor();
 
     if (activeScreen === 'roundIntro') {
       renderRoundSplashContent(currentRoundSplashId);
@@ -267,6 +420,8 @@
     } else if (activeScreen === 'admin') {
       renderLeaderboard();
       renderTieBreaker(tbIndex, true);
+    } else if (activeScreen === 'ceremony') {
+      renderCeremonyScreen();
     }
   }
 
@@ -294,6 +449,293 @@
     $('rulesModalBody').innerHTML = list
       .map((r) => `<tr><td><strong>${escapeHtml(r.element)}</strong></td><td>${escapeHtml(r.rule)}</td></tr>`)
       .join('');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Settings: Prize Tiers Editor & Load/Save
+  // ---------------------------------------------------------------------------
+  function renderPrizesEditor() {
+    const t = T();
+    const count = Math.max(1, Math.min(10, parseInt($('settingPrizeCount').value, 10) || settings.prizeCount || 1));
+    const list = $('prizesEditorList');
+    const langKey = settings.lang === 'zh-HK' ? 'zh' : 'en';
+
+    list.innerHTML = Array.from({ length: count }, (_, idx) => {
+      const rank = idx + 1;
+      const prizeObj = settings.prizes[idx] || DEFAULT_PRIZES[idx];
+      const val = prizeObj[langKey] || '';
+      const chipCls = rank <= 3 ? `prize-rank-chip rank-${rank}` : 'prize-rank-chip';
+      return `
+        <div class="prize-tier-row">
+          <span class="${chipCls}">${escapeHtml(t.prizeRankLabel(rank))}</span>
+          <input type="text" data-prize-idx="${idx}" value="${escapeHtml(val)}" placeholder="${escapeHtml(t.prizeRankLabel(rank))}" />
+        </div>
+      `;
+    }).join('');
+  }
+
+  function loadSettingsIntoForm() {
+    const f = settings.fields;
+    $('setFieldId3').checked = Boolean(f.id3);
+    $('setFieldMobile').checked = Boolean(f.mobile);
+    $('setFieldEmail').checked = Boolean(f.email);
+    $('setFieldWechat').checked = Boolean(f.wechat);
+    $('setFieldCustom').checked = Boolean(f.customEnabled);
+    $('setCustomLabelZh').value = f.customLabelZh || '';
+    $('setCustomLabelEn').value = f.customLabelEn || '';
+    $('setCustomRequired').checked = Boolean(f.customRequired);
+    $('customFieldConfigBox').classList.toggle('hidden', !f.customEnabled);
+
+    $('settingDurationMin').value = String(Math.floor(settings.durationSeconds / 60));
+    $('settingDurationSec').value = String(settings.durationSeconds % 60);
+
+    $('settingDeadlineEnabled').checked = Boolean(settings.deadlineEnabled);
+    $('settingDeadlineTime').value = settings.deadlineTime || '';
+
+    $('settingPrizeCount').value = String(settings.prizeCount);
+    renderPrizesEditor();
+
+    $('settingDeviceName').value = settings.deviceName || 'iPad-1';
+    $('settingPin').value = String(settings.pin);
+    $('settingRandomize').checked = Boolean(settings.randomize);
+    $('settingShowScore').checked = Boolean(settings.showScore);
+    applyTextScale(settings.textScale, false);
+  }
+
+  function saveSettingsFromForm() {
+    const mins = Math.max(0, Math.min(60, parseInt($('settingDurationMin').value, 10) || 0));
+    const secs = Math.max(0, Math.min(59, parseInt($('settingDurationSec').value, 10) || 0));
+    const totalSec = Math.max(10, mins * 60 + secs);
+
+    const langKey = settings.lang === 'zh-HK' ? 'zh' : 'en';
+    const otherKey = langKey === 'zh' ? 'en' : 'zh';
+    const prizeCount = Math.max(1, Math.min(10, parseInt($('settingPrizeCount').value, 10) || 1));
+    const updatedPrizes = deepClone(settings.prizes);
+    document.querySelectorAll('#prizesEditorList input[data-prize-idx]').forEach((inp) => {
+      const idx = Number(inp.dataset.prizeIdx);
+      const val = inp.value.trim();
+      if (updatedPrizes[idx]) {
+        updatedPrizes[idx][langKey] = val;
+        if (!updatedPrizes[idx][otherKey]) updatedPrizes[idx][otherKey] = val;
+      }
+    });
+
+    settings = {
+      ...settings,
+      fields: {
+        id3: $('setFieldId3').checked,
+        mobile: $('setFieldMobile').checked,
+        email: $('setFieldEmail').checked,
+        wechat: $('setFieldWechat').checked,
+        customEnabled: $('setFieldCustom').checked,
+        customLabelZh: $('setCustomLabelZh').value.trim() || '自訂欄位',
+        customLabelEn: $('setCustomLabelEn').value.trim() || 'Custom Field',
+        customRequired: $('setCustomRequired').checked
+      },
+      durationSeconds: totalSec,
+      deadlineEnabled: $('settingDeadlineEnabled').checked,
+      deadlineTime: $('settingDeadlineTime').value || '',
+      prizeCount,
+      prizes: updatedPrizes,
+      deviceName: $('settingDeviceName').value.trim() || 'iPad-1',
+      randomize: $('settingRandomize').checked,
+      showScore: $('settingShowScore').checked,
+      pin: $('settingPin').value.trim() || '2026'
+    };
+
+    storage.set(STORAGE_SETTINGS, settings);
+    applyCheckInFieldVisibility();
+    updateIntroChips();
+    $('settingsSavedMsg').classList.remove('hidden');
+    setTimeout(() => $('settingsSavedMsg').classList.add('hidden'), 2200);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Prize Presentation Ceremony Screen (Top 10 Official Ranking)
+  // ---------------------------------------------------------------------------
+  function openCeremonyScreen(fromDeadline = false) {
+    renderCeremonyScreen(fromDeadline);
+    showScreen('ceremony', 'zoom');
+    if (getValidRankedAttempts().length > 0) {
+      playSfx('complete');
+      launchConfetti();
+    }
+  }
+
+  function getValidRankedAttempts() {
+    return getSortedAttempts().filter((a) => a.status !== 'disqualified');
+  }
+
+  function renderCeremonyScreen(fromDeadline) {
+    const t = T();
+    const closed = fromDeadline || isDeadlinePassed();
+    const banner = $('ceremonyClosedBanner');
+    if (closed) {
+      banner.textContent = t.ceremonyClosedNote;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+
+    const ranked = getValidRankedAttempts().slice(0, 10);
+    const emptyBox = $('ceremonyEmptyBox');
+    const top3Wrap = $('ceremonyTop3Wrap');
+    const restWrap = $('ceremonyRestWrap');
+
+    if (ranked.length === 0) {
+      emptyBox.textContent = t.ceremonyNoEntries;
+      emptyBox.classList.remove('hidden');
+      top3Wrap.classList.add('hidden');
+      restWrap.classList.add('hidden');
+      return;
+    }
+
+    emptyBox.classList.add('hidden');
+    top3Wrap.classList.remove('hidden');
+
+    const top3 = ranked.slice(0, 3);
+    const medalStyles = ['gold', 'silver', 'bronze'];
+    const medalIcons = ['🥇', '🥈', '🥉'];
+
+    $('ceremonyPodium').innerHTML = top3
+      .map((a, idx) => {
+        const rank = idx + 1;
+        const prize = getPrizeText(idx);
+        const idTag = a.idLast3 ? `•••${escapeHtml(a.idLast3)}` : '';
+        const prizeHtml = prize
+          ? `<div class="podium-prize-tag">${escapeHtml(t.ceremonyPrizePrefix)} ${escapeHtml(prize)}</div>`
+          : '';
+        return `
+          <article class="podium-card ${medalStyles[idx]}">
+            <div class="podium-medal" aria-hidden="true">${medalIcons[idx]}</div>
+            <div class="podium-place">${escapeHtml(t.prizeRankLabel(rank))}</div>
+            <h3 class="podium-name">${escapeHtml(a.name)}</h3>
+            ${idTag ? `<div class="podium-id tabular">${idTag}</div>` : ''}
+            <div class="podium-stats">
+              <span class="podium-stat-pill tabular">${a.totalScore} / ${a.maxScore}</span>
+              <span class="podium-stat-pill tabular">${formatDurationPrecise(a.completionTimeMs)}</span>
+            </div>
+            ${prizeHtml}
+          </article>
+        `;
+      })
+      .join('');
+
+    const rest = ranked.slice(3, 10);
+    if (rest.length > 0) {
+      restWrap.classList.remove('hidden');
+      $('ceremonyRestList').innerHTML = rest
+        .map((a, i) => {
+          const rank = i + 4;
+          const prize = getPrizeText(rank - 1);
+          const idTag = a.idLast3 ? ` <span style="font-size:13px; color:var(--text-muted); font-weight:700;">•••${escapeHtml(a.idLast3)}</span>` : '';
+          const prizeHtml = prize
+            ? `<span class="ceremony-row-prize">${escapeHtml(prize)}</span>`
+            : '<span></span>';
+          return `
+            <div class="ceremony-row">
+              <div class="ceremony-rank-num tabular">#${rank}</div>
+              <div class="ceremony-row-name">${escapeHtml(a.name)}${idTag}</div>
+              ${prizeHtml}
+              <div class="ceremony-row-score tabular">${a.totalScore}/${a.maxScore} • ${formatDurationPrecise(a.completionTimeMs)}</div>
+            </div>
+          `;
+        })
+        .join('');
+    } else {
+      restWrap.classList.add('hidden');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Multi-Device JSON Merge & Cross-Device Duplicate Detection
+  // ---------------------------------------------------------------------------
+  function getPlayerMatchKeys(rec) {
+    const keys = [];
+    const nm = normalizeText(rec.name);
+    if (nm && rec.idLast3) keys.push(`nid:${nm}::${normalizeText(rec.idLast3)}`);
+    if (rec.mobile) {
+      const m = String(rec.mobile).replace(/\D/g, '');
+      if (m.length >= 6) keys.push(`mob:${m}`);
+    }
+    if (rec.email) {
+      const em = String(rec.email).trim().toLowerCase();
+      if (em.includes('@')) keys.push(`eml:${em}`);
+    }
+    if (rec.wechat) {
+      const wx = String(rec.wechat).trim().toLowerCase();
+      if (wx.length >= 3) keys.push(`wx:${wx}`);
+    }
+    return keys;
+  }
+
+  function flagCrossDeviceDuplicates() {
+    // Sort chronologically so the FIRST attempt is kept clean and later repeats across devices get flagged
+    const chrono = attempts
+      .filter((a) => a.status !== 'disqualified')
+      .slice()
+      .sort((a, b) => new Date(a.submittedAt || 0).getTime() - new Date(b.submittedAt || 0).getTime());
+
+    attempts.forEach((a) => { a.crossDeviceDup = false; });
+
+    const seenKeys = new Map();
+    let dupCount = 0;
+    chrono.forEach((rec) => {
+      const keys = getPlayerMatchKeys(rec);
+      const matched = keys.some((k) => seenKeys.has(k));
+      if (matched) {
+        rec.crossDeviceDup = true;
+        dupCount += 1;
+      } else {
+        keys.forEach((k) => seenKeys.set(k, rec.id));
+      }
+    });
+    return dupCount;
+  }
+
+  async function handleMergeDevices(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+
+    const existingIds = new Set(attempts.map((a) => a.id));
+    let addedCount = 0;
+    let hadError = false;
+
+    for (const file of files) {
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.attempts) ? parsed.attempts : null;
+        if (!list) { hadError = true; continue; }
+
+        const fileDevice = parsed.deviceName || file.name.replace(/\.json$/i, '');
+        list.forEach((item) => {
+          if (!item || !item.name || typeof item.totalScore !== 'number') return;
+          const uid = item.id || `IMP-${item.submittedAt || Date.now()}-${normalizeText(item.name)}`;
+          if (existingIds.has(uid)) return;
+          existingIds.add(uid);
+          attempts.push({
+            ...item,
+            id: uid,
+            deviceName: item.deviceName || fileDevice
+          });
+          addedCount += 1;
+        });
+      } catch (_) {
+        hadError = true;
+      }
+    }
+
+    const crossDups = flagCrossDeviceDuplicates();
+    storage.set(STORAGE_ATTEMPTS, attempts);
+    renderLeaderboard();
+
+    const banner = $('mergeAlertBanner');
+    banner.textContent = hadError
+      ? `${T().mergeSummary(files.length, addedCount, crossDups)} (${T().mergeErr})`
+      : T().mergeSummary(files.length, addedCount, crossDups);
+    banner.classList.remove('hidden');
   }
 
   // ---------------------------------------------------------------------------
@@ -416,13 +858,9 @@
 
     if (existing) {
       editorDraft = {
-        mode,
-        isNew: false,
-        id: existing.id,
-        round: existing.round || 1,
-        points: existing.points || 1,
-        correctKey: existing.correctKey || 'A',
-        draftLang: settings.lang,
+        mode, isNew: false, id: existing.id,
+        round: existing.round || 1, points: existing.points || 1,
+        correctKey: existing.correctKey || 'A', draftLang: settings.lang,
         'zh-HK': deepClone(existing['zh-HK'] || existing.en),
         en: deepClone(existing.en || existing['zh-HK'])
       };
@@ -430,27 +868,14 @@
     } else {
       const newId = nextQuestionId(mode);
       const blankLocale = () => ({
-        shortLabel: `${newId}`,
-        title: '',
-        prompt: '',
-        options: [
-          { key: 'A', text: '' },
-          { key: 'B', text: '' },
-          { key: 'C', text: '' },
-          { key: 'D', text: '' }
-        ],
+        shortLabel: `${newId}`, title: '', prompt: '',
+        options: [{ key: 'A', text: '' }, { key: 'B', text: '' }, { key: 'C', text: '' }, { key: 'D', text: '' }],
         calculation: ''
       });
       editorDraft = {
-        mode,
-        isNew: true,
-        id: newId,
-        round: 1,
-        points: 1,
-        correctKey: 'A',
-        draftLang: settings.lang,
-        'zh-HK': blankLocale(),
-        en: blankLocale()
+        mode, isNew: true, id: newId, round: 1, points: 1,
+        correctKey: 'A', draftLang: settings.lang,
+        'zh-HK': blankLocale(), en: blankLocale()
       };
       $('qEditorTitle').textContent = t.edNewTitle;
     }
@@ -521,22 +946,16 @@
     const otherLang = editorDraft.draftLang === 'zh-HK' ? 'en' : 'zh-HK';
     const other = editorDraft[otherLang];
 
-    // Validate current editing language has prompt & all 4 options
-    const allOptsFilled = cur.options.every((o) => o.text.length > 0);
-    if (!cur.prompt || !allOptsFilled) {
+    if (!cur.prompt || !cur.options.every((o) => o.text.length > 0)) {
       $('qEditorError').textContent = T().edErrRequired;
       $('qEditorError').classList.remove('hidden');
       return;
     }
 
-    // Fallback copy if the other language was left blank on a new/edited question
     if (!cur.title) cur.title = editorDraft.id;
     if (!other.prompt) other.prompt = cur.prompt;
     if (!other.title) other.title = cur.title;
-    other.options = other.options.map((o, idx) => ({
-      key: o.key,
-      text: o.text || cur.options[idx].text
-    }));
+    other.options = other.options.map((o, idx) => ({ key: o.key, text: o.text || cur.options[idx].text }));
     if (editorDraft.mode === 'tie') {
       if (!other.calculation) other.calculation = cur.calculation;
       other.shortLabel = `${editorDraft.id}: ${other.title.slice(0, 14)}`;
@@ -549,25 +968,12 @@
     const ptsVal = Math.max(1, Math.min(10, parseInt($('edPoints').value, 10) || 1));
 
     const item = editorDraft.mode === 'main'
-      ? {
-          id: editorDraft.id,
-          round: roundVal,
-          points: ptsVal,
-          correctKey: editorDraft.correctKey,
-          en: deepClone(editorDraft.en),
-          'zh-HK': deepClone(editorDraft['zh-HK'])
-        }
-      : {
-          id: editorDraft.id,
-          correctKey: editorDraft.correctKey,
-          en: deepClone(editorDraft.en),
-          'zh-HK': deepClone(editorDraft['zh-HK'])
-        };
+      ? { id: editorDraft.id, round: roundVal, points: ptsVal, correctKey: editorDraft.correctKey, en: deepClone(editorDraft.en), 'zh-HK': deepClone(editorDraft['zh-HK']) }
+      : { id: editorDraft.id, correctKey: editorDraft.correctKey, en: deepClone(editorDraft.en), 'zh-HK': deepClone(editorDraft['zh-HK']) };
 
     const list = editorDraft.mode === 'main' ? bank.questions : bank.tieBreakers;
-    if (editorDraft.isNew) {
-      list.push(item);
-    } else {
+    if (editorDraft.isNew) list.push(item);
+    else {
       const idx = list.findIndex((x) => x.id === item.id);
       if (idx >= 0) list[idx] = item;
     }
@@ -583,15 +989,11 @@
   function handleDeleteQuestion(qid) {
     const t = T();
     const list = bankViewMode === 'main' ? bank.questions : bank.tieBreakers;
-    if (list.length <= 1) {
-      window.alert(t.errMinOneQ);
-      return;
-    }
+    if (list.length <= 1) { window.alert(t.errMinOneQ); return; }
     if (!window.confirm(t.confirmDeleteQ(qid))) return;
 
-    if (bankViewMode === 'main') {
-      bank.questions = bank.questions.filter((q) => q.id !== qid);
-    } else {
+    if (bankViewMode === 'main') bank.questions = bank.questions.filter((q) => q.id !== qid);
+    else {
       bank.tieBreakers = bank.tieBreakers.filter((q) => q.id !== qid);
       tbIndex = Math.min(tbIndex, bank.tieBreakers.length - 1);
     }
@@ -601,21 +1003,8 @@
   }
 
   function exportQuestionBank() {
-    const payload = {
-      type: 'BNU_MONEY_SMART_QUESTION_BANK',
-      exportedAt: new Date().toISOString(),
-      questions: bank.questions,
-      tieBreakers: bank.tieBreakers
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BNU_Question_Bank_${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const payload = { type: 'BNU_MONEY_SMART_QUESTION_BANK', exportedAt: new Date().toISOString(), questions: bank.questions, tieBreakers: bank.tieBreakers };
+    downloadBlob(`BNU_Question_Bank_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
   }
 
   function handleImportQuestionBank(e) {
@@ -626,14 +1015,10 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || ''));
-        if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
-          throw new Error('Missing questions');
-        }
+        if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) throw new Error('Missing');
         bank = {
           questions: parsed.questions,
-          tieBreakers: Array.isArray(parsed.tieBreakers) && parsed.tieBreakers.length > 0
-            ? parsed.tieBreakers
-            : deepClone(DATA.tieBreakers)
+          tieBreakers: Array.isArray(parsed.tieBreakers) && parsed.tieBreakers.length > 0 ? parsed.tieBreakers : deepClone(DATA.tieBreakers)
         };
         tbIndex = 0;
         saveBank();
@@ -652,7 +1037,7 @@
   // ---------------------------------------------------------------------------
   function showScreen(name, transition = 'push') {
     activeScreen = name;
-    $('appMain').classList.toggle('align-top', name === 'admin');
+    $('appMain').classList.toggle('align-top', name === 'admin' || name === 'ceremony');
     const animClass = transition === 'pop' ? 'ios-pop' : transition === 'zoom' ? 'ios-zoom' : 'ios-push';
     Object.keys(screens).forEach((key) => {
       const el = screens[key];
@@ -704,13 +1089,13 @@
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     const colors = ['#00205B', '#1D7AFC', '#E30613', '#F59E0B', '#10B981'];
-    const pieces = Array.from({ length: 75 }, () => ({
+    const pieces = Array.from({ length: 85 }, () => ({
       x: Math.random() * canvas.width,
       y: -20 - Math.random() * 140,
       w: 8 + Math.random() * 6,
       h: 5 + Math.random() * 6,
-      vx: (Math.random() - 0.5) * 4,
-      vy: 3 + Math.random() * 4.5,
+      vx: (Math.random() - 0.5) * 4.5,
+      vy: 3 + Math.random() * 4.8,
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.2,
       color: colors[Math.floor(Math.random() * colors.length)]
@@ -722,11 +1107,11 @@
       pieces.forEach((p) => {
         p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vrot;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, 1 - elapsed / 2400);
+        ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, 1 - elapsed / 2500);
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
         ctx.restore();
       });
-      if (elapsed < 2400) requestAnimationFrame(frame);
+      if (elapsed < 2500) requestAnimationFrame(frame);
       else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.classList.add('hidden'); }
     }
     requestAnimationFrame(frame);
@@ -771,8 +1156,20 @@
       .replace(/'/g, '&#39;');
   }
 
+  function downloadBlob(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   // ---------------------------------------------------------------------------
-  // 3-Character ID Last-3 Input
+  // Customizable Check-In & Validation
   // ---------------------------------------------------------------------------
   const idBoxes = [$('idDigit1'), $('idDigit2'), $('idDigit3')];
 
@@ -811,6 +1208,7 @@
     idBoxes.forEach((b) => { b.value = ''; b.classList.remove('filled'); });
     $('regErrorBox').classList.add('hidden');
     $('regErrorBox').textContent = '';
+    applyCheckInFieldVisibility();
   }
 
   function showRegError(msg) {
@@ -821,35 +1219,62 @@
 
   function handleRegistrationSubmit(e) {
     e.preventDefault();
+    if (enforceDeadlineIfNeeded()) return;
+
     const t = T();
+    const f = settings.fields;
     const name = $('inputName').value.trim();
-    const idLast3 = getIdLast3();
-    const consent = $('checkConsent').checked;
+    const idLast3 = f.id3 ? getIdLast3() : '';
+    const mobile = f.mobile ? $('inputMobile').value.trim() : '';
+    const email = f.email ? $('inputEmail').value.trim() : '';
+    const wechat = f.wechat ? $('inputWechat').value.trim() : '';
+    const customField = f.customEnabled ? $('inputCustomField').value.trim() : '';
+    const customFieldLabel = f.customEnabled
+      ? (settings.lang === 'zh-HK' ? (f.customLabelZh || f.customLabelEn) : (f.customLabelEn || f.customLabelZh))
+      : '';
 
     if (!name) { showRegError(t.errName); $('inputName').focus(); return; }
-    if (idLast3.length < 3) {
+    if (f.id3 && idLast3.length < 3) {
       showRegError(t.errId3);
       const emptyBox = idBoxes.find((b) => !b.value);
       if (emptyBox) emptyBox.focus();
       return;
     }
-    if (!consent) { showRegError(t.errConsent); return; }
+    if (f.mobile && !mobile) { showRegError(t.errFieldRequired(t.labelMobile)); $('inputMobile').focus(); return; }
+    if (f.email && !email) { showRegError(t.errFieldRequired(t.labelEmail)); $('inputEmail').focus(); return; }
+    if (f.wechat && !wechat) { showRegError(t.errFieldRequired(t.labelWechat)); $('inputWechat').focus(); return; }
+    if (f.customEnabled && f.customRequired && !customField) {
+      showRegError(t.errFieldRequired(customFieldLabel));
+      $('inputCustomField').focus();
+      return;
+    }
 
-    const key = `${normalizeText(name)}::${idLast3}`;
-    const duplicate = attempts.find(
-      (a) => a.status !== 'disqualified' && `${normalizeText(a.name)}::${normalizeText(a.idLast3)}` === key
-    );
+    if (!$('checkConsent').checked || !$('checkDataConsent').checked) {
+      showRegError(t.errBothConsents);
+      return;
+    }
+
+    // One-attempt enforcement across active fields
+    const candidateKeys = getPlayerMatchKeys({ name, idLast3, mobile, email, wechat });
+    const duplicate = attempts.find((a) => {
+      if (a.status === 'disqualified') return false;
+      const aKeys = getPlayerMatchKeys(a);
+      if (candidateKeys.length > 0 && aKeys.some((k) => candidateKeys.includes(k))) return true;
+      if (!f.id3 && !f.mobile && !f.email && !f.wechat && normalizeText(a.name) === normalizeText(name)) return true;
+      return false;
+    });
+
     if (duplicate) {
-      showRegError(t.errDup(escapeHtml(duplicate.name), escapeHtml(duplicate.idLast3)));
+      showRegError(t.errDup(escapeHtml(duplicate.name), escapeHtml(duplicate.idLast3 || '—')));
       return;
     }
 
     playSfx('round');
-    startQuizSession({ name, idLast3 });
+    startQuizSession({ name, idLast3, mobile, email, wechat, customField, customFieldLabel });
   }
 
   // ---------------------------------------------------------------------------
-  // Quiz Engine (Uses Active Custom Bank)
+  // Quiz Engine
   // ---------------------------------------------------------------------------
   function buildQuestionOrder() {
     const ordered = [];
@@ -970,7 +1395,9 @@
     $('quizRoundCode').textContent = rl.code;
     $('quizRoundName').textContent = rl.name;
     $('quizProgressLabel').textContent = t.questionOf(num, total);
-    $('quizParticipantBadge').textContent = `${activeSession.participant.name} •••${activeSession.participant.idLast3}`;
+    $('quizParticipantBadge').textContent = activeSession.participant.idLast3
+      ? `${activeSession.participant.name} •••${activeSession.participant.idLast3}`
+      : activeSession.participant.name;
     renderSegmentedProgress(activeSession.currentIndex, total, round.themeColor);
 
     $('questionTopic').textContent = ql.title;
@@ -1035,13 +1462,9 @@
     const isCorrect = origKey === q.correctKey;
 
     activeSession.answers[q.id] = {
-      questionId: q.id,
-      round: Number(q.round),
-      origKey,
-      displayKey: activeSession.selectedDisplayKey,
-      text: optText,
-      isCorrect,
-      pointsEarned: isCorrect ? Number(q.points) : 0
+      questionId: q.id, round: Number(q.round), origKey,
+      displayKey: activeSession.selectedDisplayKey, text: optText,
+      isCorrect, pointsEarned: isCorrect ? Number(q.points) : 0
     };
 
     const prevRound = Number(q.round);
@@ -1062,7 +1485,7 @@
     $('completeHeading').textContent = record.timedOut ? t.completeTitleTimeout : t.completeTitle;
     $('completeSubText').textContent = record.timedOut ? t.completeSubTimeout : t.completeSub;
     $('completeName').textContent = record.name;
-    $('completeId3').textContent = `•••${record.idLast3}`;
+    $('completeId3').textContent = record.idLast3 ? `•••${record.idLast3}` : (record.mobile || '—');
     $('completeTime').textContent = formatDurationPrecise(record.completionTimeMs);
 
     if (settings.showScore) {
@@ -1090,11 +1513,18 @@
       }
     });
 
+    const p = activeSession.participant;
     const record = {
       id: activeSession.id,
       submittedAt: new Date().toISOString(),
-      name: activeSession.participant.name,
-      idLast3: activeSession.participant.idLast3,
+      deviceName: settings.deviceName || 'iPad-1',
+      name: p.name,
+      idLast3: p.idLast3 || '',
+      mobile: p.mobile || '',
+      email: p.email || '',
+      wechat: p.wechat || '',
+      customField: p.customField || '',
+      customFieldLabel: p.customFieldLabel || '',
       lang: settings.lang,
       totalScore: r1 + r2 + r3,
       maxScore: activeSession.maxScore,
@@ -1103,10 +1533,12 @@
       completionTimeMs,
       timedOut: Boolean(timedOut),
       status: 'pending',
+      crossDeviceDup: false,
       answers: activeSession.answers
     };
 
     attempts.push(record);
+    flagCrossDeviceDuplicates();
     storage.set(STORAGE_ATTEMPTS, attempts);
     lastCompletedRecord = record;
 
@@ -1128,6 +1560,16 @@
       if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
       return a.completionTimeMs - b.completionTimeMs;
     });
+  }
+
+  function formatPlayerInfoCell(a) {
+    const parts = [];
+    if (a.idLast3) parts.push(`•••${a.idLast3}`);
+    if (a.mobile) parts.push(a.mobile);
+    if (a.email) parts.push(a.email);
+    if (a.wechat) parts.push(`WX:${a.wechat}`);
+    if (a.customField) parts.push(a.customField);
+    return parts.length ? parts.join(' • ') : '—';
   }
 
   function renderLeaderboard() {
@@ -1154,7 +1596,7 @@
 
     const tbody = $('leaderboardBody');
     if (!sorted.length) {
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 28px; color: var(--text-muted);">${t.noPlayers}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 28px; color: var(--text-muted);">${t.noPlayers}</td></tr>`;
       return;
     }
 
@@ -1171,12 +1613,16 @@
             : isDq
             ? `<span class="status-pill status-dq">${t.statusDq}</span>`
             : `<span class="status-pill status-pending">${t.statusPending}</span>`;
+        const dupBadge = a.crossDeviceDup && !isDq
+          ? `<span class="status-pill status-dup">${escapeHtml(t.multiDupTag)}</span>`
+          : '';
 
         return `
           <tr>
-            <td><span class="${rankClass} tabular">${rankLabel}</span></td>
-            <td><strong>${escapeHtml(a.name)}</strong></td>
-            <td class="tabular">•••${escapeHtml(a.idLast3)}</td>
+            <td class="tabular"><span class="${rankClass}">${rankLabel}</span></td>
+            <td><strong>${escapeHtml(a.name)}</strong>${dupBadge}</td>
+            <td style="font-size:12.5px; color:var(--text-secondary); max-width:200px;">${escapeHtml(formatPlayerInfoCell(a))}</td>
+            <td><span class="device-tag">${escapeHtml(a.deviceName || 'iPad-1')}</span></td>
             <td class="tabular"><strong>${a.totalScore}</strong> / ${a.maxScore}</td>
             <td class="tabular">${a.roundScores.r1} / ${a.roundScores.r2} / ${a.roundScores.r3}</td>
             <td class="tabular">${formatDurationPrecise(a.completionTimeMs)}</td>
@@ -1203,7 +1649,6 @@
     }
     tbIndex = Math.max(0, Math.min(idx, bank.tieBreakers.length - 1));
 
-    // Dynamically render tie-breaker selector buttons from custom bank
     const sel = $('tbSelector');
     sel.innerHTML = bank.tieBreakers
       .map((item, i) => {
@@ -1259,13 +1704,18 @@
     const cell = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const sorted = getSortedAttempts();
     let rank = 0;
-    const headers = ['Rank', 'Submitted At', 'Player Name', 'ID Last 3', 'Lang', 'Score', 'Max', 'R1', 'R2', 'R3', 'Time (ms)', 'Verified Time', 'Timed Out', 'Status', ...bank.questions.map((q) => q.id)];
+    const headers = [
+      'Rank', 'Submitted At', 'Device', 'Player Name', 'ID Last 3', 'Mobile', 'Email', 'WeChat ID', 'Custom Field',
+      'Lang', 'Score', 'Max', 'R1', 'R2', 'R3', 'Time (ms)', 'Verified Time', 'Timed Out', 'Status', 'Cross-Device Dup',
+      ...bank.questions.map((q) => q.id)
+    ];
     const rows = sorted.map((a) => [
       a.status === 'disqualified' ? 'DQ' : ++rank,
-      a.submittedAt, a.name, a.idLast3, a.lang || 'zh-HK',
-      a.totalScore, a.maxScore, a.roundScores.r1, a.roundScores.r2, a.roundScores.r3,
-      a.completionTimeMs, formatDurationPrecise(a.completionTimeMs),
-      a.timedOut ? 'Yes' : 'No', a.status,
+      a.submittedAt, a.deviceName || 'iPad-1', a.name, a.idLast3 || '', a.mobile || '', a.email || '', a.wechat || '',
+      a.customField ? `${a.customFieldLabel ? a.customFieldLabel + ': ' : ''}${a.customField}` : '',
+      a.lang || 'zh-HK', a.totalScore, a.maxScore, a.roundScores.r1, a.roundScores.r2, a.roundScores.r3,
+      a.completionTimeMs, formatDurationPrecise(a.completionTimeMs), a.timedOut ? 'Yes' : 'No', a.status,
+      a.crossDeviceDup ? 'Yes' : 'No',
       ...bank.questions.map((q) => {
         const ans = a.answers[q.id];
         return ans ? `${ans.origKey} (+${ans.pointsEarned})` : 'NONE';
@@ -1273,27 +1723,20 @@
     ].map(cell).join(','));
 
     const csv = '\uFEFF' + [headers.map(cell).join(','), ...rows].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BNU_Money_Smart_Results_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const safeDev = String(settings.deviceName || 'iPad').replace(/[^a-zA-Z0-9_-]/g, '');
+    downloadBlob(`BNU_Results_${safeDev}_${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
   }
 
   function exportJson() {
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), bank, attempts }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BNU_Money_Smart_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const safeDev = String(settings.deviceName || 'iPad').replace(/[^a-zA-Z0-9_-]/g, '');
+    const payload = {
+      type: 'BNU_MONEY_SMART_DEVICE_EXPORT',
+      deviceName: settings.deviceName || 'iPad-1',
+      exportedAt: new Date().toISOString(),
+      bank,
+      attempts
+    };
+    downloadBlob(`BNU_${safeDev}_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
   }
 
   // ---------------------------------------------------------------------------
@@ -1305,8 +1748,7 @@
     $('btnTextSizeQuick').addEventListener('click', () => {
       playSfx('tap');
       const idx = TEXT_SCALES.indexOf(Number(settings.textScale));
-      const nextScale = TEXT_SCALES[(idx + 1) % TEXT_SCALES.length];
-      applyTextScale(nextScale, true);
+      applyTextScale(TEXT_SCALES[(idx + 1) % TEXT_SCALES.length], true);
     });
 
     $('textSizePicker').addEventListener('click', (e) => {
@@ -1359,13 +1801,11 @@
       }
       $('modalPin').classList.add('hidden');
       if (activeSession) { pauseQuizTimer(); activeSession = null; }
+      $('mergeAlertBanner').classList.add('hidden');
       renderLeaderboard();
       renderQuestionBankTable();
       renderTieBreaker(tbIndex);
-      $('settingRandomize').checked = Boolean(settings.randomize);
-      $('settingShowScore').checked = Boolean(settings.showScore);
-      $('settingDurationMin').value = String(Math.round(settings.durationSeconds / 60));
-      $('settingPin').value = String(settings.pin);
+      loadSettingsIntoForm();
       showScreen('admin', 'push');
     });
 
@@ -1373,6 +1813,7 @@
     $('modalDetail').addEventListener('click', (e) => { if (e.target === $('modalDetail')) $('modalDetail').classList.add('hidden'); });
 
     $('btnStartChallenge').addEventListener('click', () => {
+      if (enforceDeadlineIfNeeded()) return;
       playSfx('tap');
       resetRegistrationForm();
       showScreen('register', 'push');
@@ -1381,6 +1822,7 @@
 
     $('btnBackToWelcome').addEventListener('click', () => {
       playSfx('tap');
+      if (enforceDeadlineIfNeeded()) return;
       showScreen('welcome', 'pop');
     });
 
@@ -1394,14 +1836,30 @@
     $('btnNextParticipant').addEventListener('click', () => {
       playSfx('tap');
       resetRegistrationForm();
+      if (enforceDeadlineIfNeeded()) return;
       showScreen('welcome', 'pop');
+    });
+
+    $('btnOpenCeremony').addEventListener('click', () => {
+      tbRunning = false;
+      if (tbRaf) cancelAnimationFrame(tbRaf);
+      openCeremonyScreen(false);
+    });
+
+    $('btnCeremonyCelebrate').addEventListener('click', () => {
+      playSfx('complete');
+      launchConfetti();
     });
 
     $('btnExitAdmin').addEventListener('click', () => {
       tbRunning = false;
       if (tbRaf) cancelAnimationFrame(tbRaf);
       updateIntroChips();
-      showScreen('welcome', 'pop');
+      if (isDeadlinePassed()) {
+        openCeremonyScreen(true);
+      } else {
+        showScreen('welcome', 'pop');
+      }
     });
 
     document.querySelectorAll('.admin-tab').forEach((btn) => {
@@ -1410,10 +1868,14 @@
         document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `admin-tab-${btn.dataset.tab}`));
         if (btn.dataset.tab === 'answerkey') renderQuestionBankTable();
         if (btn.dataset.tab === 'tiebreaker') renderTieBreaker(tbIndex, true);
+        if (btn.dataset.tab === 'settings') loadSettingsIntoForm();
       });
     });
 
-    // Leaderboard actions
+    // Leaderboard & Multi-Device Merge events
+    $('btnMergeDevices').addEventListener('click', () => $('inputMergeDevices').click());
+    $('inputMergeDevices').addEventListener('change', handleMergeDevices);
+
     $('leaderboardBody').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
@@ -1425,11 +1887,12 @@
         renderLeaderboard();
       } else if (btn.dataset.action === 'dq') {
         rec.status = rec.status === 'disqualified' ? 'pending' : 'disqualified';
+        flagCrossDeviceDuplicates();
         storage.set(STORAGE_ATTEMPTS, attempts);
         renderLeaderboard();
       } else if (btn.dataset.action === 'inspect') {
-        $('modalDetailTitle').textContent = `${rec.name} (•••${rec.idLast3})`;
-        $('modalDetailSub').textContent = `${rec.totalScore}/${rec.maxScore} • ${formatDurationPrecise(rec.completionTimeMs)} (${rec.completionTimeMs} ms)`;
+        $('modalDetailTitle').textContent = `${rec.name} (${rec.deviceName || 'iPad-1'})`;
+        $('modalDetailSub').textContent = `${formatPlayerInfoCell(rec)} • ${rec.totalScore}/${rec.maxScore} • ${formatDurationPrecise(rec.completionTimeMs)} (${rec.completionTimeMs} ms)`;
         $('modalDetailBody').innerHTML = bank.questions
           .map((q) => {
             const ql = getLocalizedQuestion(q, settings.lang);
@@ -1454,24 +1917,15 @@
     });
 
     // Question Bank Customizer events
-    $('btnBankMain').addEventListener('click', () => {
-      bankViewMode = 'main';
-      renderQuestionBankTable();
-    });
-    $('btnBankTie').addEventListener('click', () => {
-      bankViewMode = 'tie';
-      renderQuestionBankTable();
-    });
+    $('btnBankMain').addEventListener('click', () => { bankViewMode = 'main'; renderQuestionBankTable(); });
+    $('btnBankTie').addEventListener('click', () => { bankViewMode = 'tie'; renderQuestionBankTable(); });
     $('btnAddQuestion').addEventListener('click', () => openQuestionEditor(bankViewMode, null));
     $('btnExportBank').addEventListener('click', exportQuestionBank);
     $('btnImportBank').addEventListener('click', () => $('inputImportBank').click());
     $('inputImportBank').addEventListener('change', handleImportQuestionBank);
     $('btnResetBank').addEventListener('click', () => {
       if (!window.confirm(T().confirmResetBank)) return;
-      bank = {
-        questions: deepClone(DATA.questions),
-        tieBreakers: deepClone(DATA.tieBreakers)
-      };
+      bank = { questions: deepClone(DATA.questions), tieBreakers: deepClone(DATA.tieBreakers) };
       tbIndex = 0;
       saveBank();
       renderQuestionBankTable();
@@ -1499,18 +1953,10 @@
       updateCorrectPickerUI(btn.dataset.key);
     });
     $('qEditorForm').addEventListener('submit', handleSaveQuestionEditor);
-    $('btnCancelQEditor').addEventListener('click', () => {
-      $('modalQuestionEditor').classList.add('hidden');
-      editorDraft = null;
-    });
-    $('modalQuestionEditor').addEventListener('click', (e) => {
-      if (e.target === $('modalQuestionEditor')) {
-        $('modalQuestionEditor').classList.add('hidden');
-        editorDraft = null;
-      }
-    });
+    $('btnCancelQEditor').addEventListener('click', () => { $('modalQuestionEditor').classList.add('hidden'); editorDraft = null; });
+    $('modalQuestionEditor').addEventListener('click', (e) => { if (e.target === $('modalQuestionEditor')) { $('modalQuestionEditor').classList.add('hidden'); editorDraft = null; } });
 
-    // Tie-Breaker selector (delegated so custom tie-breakers always work)
+    // Tie-Breaker selector
     $('tbSelector').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-tb]');
       if (!btn) return;
@@ -1538,20 +1984,12 @@
       $('btnTbToggleAnswer').textContent = tbAnswerVisible ? t.tbHide : t.tbReveal;
     });
 
-    $('btnSaveSettings').addEventListener('click', () => {
-      const mins = Math.max(1, Math.min(30, parseInt($('settingDurationMin').value, 10) || 5));
-      settings = {
-        ...settings,
-        randomize: $('settingRandomize').checked,
-        showScore: $('settingShowScore').checked,
-        durationSeconds: mins * 60,
-        pin: $('settingPin').value.trim() || '2026'
-      };
-      storage.set(STORAGE_SETTINGS, settings);
-      updateIntroChips();
-      $('settingsSavedMsg').classList.remove('hidden');
-      setTimeout(() => $('settingsSavedMsg').classList.add('hidden'), 2000);
+    // Settings dynamic toggles
+    $('setFieldCustom').addEventListener('change', () => {
+      $('customFieldConfigBox').classList.toggle('hidden', !$('setFieldCustom').checked);
     });
+    $('settingPrizeCount').addEventListener('change', renderPrizesEditor);
+    $('btnSaveSettings').addEventListener('click', saveSettingsFromForm);
   }
 
   function init() {
@@ -1560,7 +1998,13 @@
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
-    showScreen('welcome', 'zoom');
+    if (isDeadlinePassed()) {
+      openCeremonyScreen(true);
+    } else {
+      showScreen('welcome', 'zoom');
+    }
+    // Automatically lock & show Prize Presentation Ceremony when deadline arrives
+    setInterval(enforceDeadlineIfNeeded, 15000);
   }
 
   if (document.readyState === 'loading') {

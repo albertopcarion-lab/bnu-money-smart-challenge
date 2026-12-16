@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bnu-money-smart-v5';
+const CACHE_NAME = 'bnu-money-smart-v6';
 const ASSETS = [
   './',
   './index.html',
