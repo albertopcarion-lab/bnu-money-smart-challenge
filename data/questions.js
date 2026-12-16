@@ -33,7 +33,7 @@ window.BNU_QUIZ_DATA = {
       labelName: 'Your Name',
       placeholderName: 'e.g., Alex Chan',
       labelId3: 'ID Last 3 Characters',
-      consentText: "I'm a UM Open Day student, this is my 1 attempt, and I accept the rules.",
+      consentText: "I'm a UM Open Day student, this is my only attempt, and I accept the rules.",
       backBtn: 'Back',
       startGameBtn: 'Start Game!',
 

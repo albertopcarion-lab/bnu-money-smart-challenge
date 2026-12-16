@@ -1120,19 +1120,19 @@ button {
 
 .data-table th {
   text-align: left;
-  padding: 11px 12px;
+  padding: 10px 9px;
   background: var(--bg-tile);
   border-bottom: 1.5px solid var(--border-subtle);
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
 }
 
 .data-table td {
-  padding: 11px 12px;
+  padding: 10px 9px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
 }
@@ -1721,6 +1721,7 @@ button {
   border-radius: 14px;
   background: #FFFFFF;
   border: 1.5px solid var(--border-tile);
+  min-width: 0;
 }
 
 .prize-rank-chip {
@@ -1733,6 +1734,7 @@ button {
   font-weight: 800;
   text-align: center;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .prize-rank-chip.rank-1 { background: #FEF3C7; color: #92400E; }
@@ -1740,7 +1742,9 @@ button {
 .prize-rank-chip.rank-3 { background: #FFEDD5; color: #9A3412; }
 
 .prize-tier-row input {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
   min-height: 42px;
   padding: 8px 12px;
   border-radius: 10px;
@@ -2808,7 +2812,7 @@ window.BNU_QUIZ_DATA = {
       labelName: 'Your Name',
       placeholderName: 'e.g., Alex Chan',
       labelId3: 'ID Last 3 Characters',
-      consentText: "I'm a UM Open Day student, this is my 1 attempt, and I accept the rules.",
+      consentText: "I'm a UM Open Day student, this is my only attempt, and I accept the rules.",
       backBtn: 'Back',
       startGameBtn: 'Start Game!',
 
