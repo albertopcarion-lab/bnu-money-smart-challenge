@@ -10,13 +10,16 @@
   const STORAGE_SETTINGS = 'bnu_money_smart_settings_v2';
   const STORAGE_BANK = 'bnu_money_smart_bank_v1';
 
+  const TEXT_SCALES = [0.9, 1, 1.15, 1.3];
+
   const DEFAULT_SETTINGS = {
     randomize: true,
     showScore: false,
     durationSeconds: DATA.meta.defaultDurationSeconds || 300,
     pin: '2026',
     sound: true,
-    lang: window.BNU_DEFAULT_LANG || 'zh-HK'
+    lang: window.BNU_DEFAULT_LANG || 'zh-HK',
+    textScale: 1
   };
 
   const memStore = {};
@@ -59,6 +62,7 @@
 
   let settings = Object.assign({}, DEFAULT_SETTINGS, storage.get(STORAGE_SETTINGS, {}));
   if (!DATA.i18n[settings.lang]) settings.lang = 'zh-HK';
+  if (!TEXT_SCALES.includes(Number(settings.textScale))) settings.textScale = 1;
   let attempts = storage.get(STORAGE_ATTEMPTS, []);
   let bank = loadBank();
 
@@ -79,7 +83,8 @@
 
   // Question Editor state
   let bankViewMode = 'main'; // 'main' | 'tie'
-  let editorDraft = null; // { mode, isNew, id, round, points, correctKey, draftLang, zh-HK: {...}, en: {...} }
+  let bankRoundFilter = 'all'; // 'all' | '1' | '2' | '3'
+  let editorDraft = null;
 
   const $ = (id) => document.getElementById(id);
   const T = () => DATA.i18n[settings.lang] || DATA.i18n['zh-HK'];
@@ -209,6 +214,19 @@
     $('tbKeepHiddenNote').textContent = t.tbKeepHidden;
 
     // Settings
+    $('setTextSizeTitle').textContent = t.setTextSizeTitle;
+    $('setTextSizeDesc').textContent = t.setTextSizeDesc;
+    $('sizeBtnS').textContent = t.sizeS;
+    $('sizeBtnM').textContent = t.sizeM;
+    $('sizeBtnL').textContent = t.sizeL;
+    $('sizeBtnXL').textContent = t.sizeXL;
+    $('textSizePreview').textContent = t.sizePreview;
+    $('filterAllBtn').textContent = t.filterAll;
+    $('filterR1Btn').textContent = `${DATA.rounds[0][settings.lang].code} • ${DATA.rounds[0][settings.lang].name}`;
+    $('filterR2Btn').textContent = `${DATA.rounds[1][settings.lang].code} • ${DATA.rounds[1][settings.lang].name}`;
+    $('filterR3Btn').textContent = `${DATA.rounds[2][settings.lang].code} • ${DATA.rounds[2][settings.lang].name}`;
+    applyTextScale(settings.textScale, false);
+
     $('setRandTitle').textContent = t.setRandTitle;
     $('setRandDesc').textContent = t.setRandDesc;
     $('setRandCheck').textContent = t.setRandCheck;
@@ -252,6 +270,25 @@
     }
   }
 
+  function applyTextScale(scale, persist = true) {
+    const val = TEXT_SCALES.includes(Number(scale)) ? Number(scale) : 1;
+    settings.textScale = val;
+    document.documentElement.style.setProperty('--text-scale', String(val));
+    if (persist) storage.set(STORAGE_SETTINGS, settings);
+
+    const t = T();
+    const labelMap = { 0.9: t.sizeS, 1: '', 1.15: t.sizeL, 1.3: t.sizeXL };
+    const suffix = labelMap[val] ? ` ${labelMap[val]}` : '';
+    const quickBtn = $('btnTextSizeQuick');
+    if (quickBtn) quickBtn.textContent = `Aa${suffix}`;
+
+    document.querySelectorAll('#textSizePicker button').forEach((btn) => {
+      const isAct = Number(btn.dataset.scale) === val;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-checked', String(isAct));
+    });
+  }
+
   function renderRulesModal() {
     const list = DATA.rules[settings.lang] || DATA.rules['zh-HK'];
     $('rulesModalBody').innerHTML = list
@@ -260,7 +297,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Backend Question & Answer Customizer
+  // Backend Question & Answer Customizer (iPad Spacious Card View)
   // ---------------------------------------------------------------------------
   function renderQuestionBankTable() {
     const t = T();
@@ -268,58 +305,93 @@
 
     $('btnBankMain').classList.toggle('active', isMain);
     $('btnBankTie').classList.toggle('active', !isMain);
+    $('roundFilterBar').classList.toggle('hidden', !isMain);
+
+    document.querySelectorAll('#roundFilterBar button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.rfilter === bankRoundFilter);
+    });
 
     if (isMain) {
       $('bankSummaryBar').textContent = t.bankSummaryMain(bank.questions.length, getActiveMaxScore());
-      $('answerKeyHeadRow').innerHTML = `
-        <th>ID</th><th>${t.edRoundLabel}</th><th>${t.colTopicPrompt}</th>
-        <th>${t.colCorrectAns}</th><th>${t.colPts}</th><th>${t.colActions}</th>
-      `;
-      const sorted = bank.questions.slice().sort((a, b) => Number(a.round) - Number(b.round));
-      $('answerKeyBody').innerHTML = sorted
+      let list = bank.questions.slice().sort((a, b) => Number(a.round) - Number(b.round));
+      if (bankRoundFilter !== 'all') {
+        list = list.filter((q) => String(q.round) === bankRoundFilter);
+      }
+
+      $('answerKeyBody').innerHTML = list
         .map((q) => {
           const ql = getLocalizedQuestion(q, settings.lang);
-          const co = ql.options.find((o) => o.key === q.correctKey) || ql.options[0];
+          const roundObj = DATA.rounds.find((r) => r.id === Number(q.round)) || DATA.rounds[0];
+          const rl = roundObj[settings.lang];
+          const optsHtml = (ql.options || [])
+            .map((opt) => {
+              const isCorrect = opt.key === q.correctKey;
+              return `
+                <div class="q-card-opt${isCorrect ? ' is-correct' : ''}">
+                  <span class="q-opt-tag">${escapeHtml(opt.key)}</span>
+                  <span>${escapeHtml(opt.text)}</span>
+                </div>
+              `;
+            })
+            .join('');
+
           return `
-            <tr>
-              <td class="tabular"><strong>${escapeHtml(q.id)}</strong></td>
-              <td style="white-space:nowrap;">${t.roundWord(q.round)}</td>
-              <td>
-                <strong>${escapeHtml(ql.title)}</strong>
-                <span class="q-preview-sub">${escapeHtml(ql.prompt)}</span>
-              </td>
-              <td><strong>${escapeHtml(q.correctKey)}.</strong> ${escapeHtml(co ? co.text : '')}</td>
-              <td class="tabular"><strong>${q.points}</strong></td>
-              <td style="white-space:nowrap;">
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}" style="color:var(--bnu-red);">${t.actDelete}</button>
-              </td>
-            </tr>
+            <article class="q-bank-card">
+              <div class="q-card-head">
+                <div class="q-card-badges">
+                  <span class="q-id-pill tabular">${escapeHtml(q.id)}</span>
+                  <span class="q-round-pill">${escapeHtml(rl.code)} • ${escapeHtml(rl.name)}</span>
+                  <span class="q-pts-pill tabular">${t.ptLabel(q.points)}</span>
+                </div>
+                <div class="q-card-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}">${t.actDelete}</button>
+                </div>
+              </div>
+              <h4 class="q-card-title">${escapeHtml(ql.title)}</h4>
+              <p class="q-card-prompt">${escapeHtml(ql.prompt)}</p>
+              <div class="q-card-options">${optsHtml}</div>
+            </article>
           `;
         })
         .join('');
     } else {
       $('bankSummaryBar').textContent = t.bankSummaryTie(bank.tieBreakers.length);
-      $('answerKeyHeadRow').innerHTML = `
-        <th>ID</th><th>${t.colTopicPrompt}</th><th>${t.colCorrectAns}</th><th>${t.colActions}</th>
-      `;
       $('answerKeyBody').innerHTML = bank.tieBreakers
         .map((q) => {
           const ql = getLocalizedQuestion(q, settings.lang);
-          const co = ql.options.find((o) => o.key === q.correctKey) || ql.options[0];
+          const optsHtml = (ql.options || [])
+            .map((opt) => {
+              const isCorrect = opt.key === q.correctKey;
+              return `
+                <div class="q-card-opt${isCorrect ? ' is-correct' : ''}">
+                  <span class="q-opt-tag">${escapeHtml(opt.key)}</span>
+                  <span>${escapeHtml(opt.text)}</span>
+                </div>
+              `;
+            })
+            .join('');
+          const calcHtml = ql.calculation
+            ? `<div class="q-card-calc">${t.tbCalc} ${escapeHtml(ql.calculation)}</div>`
+            : '';
+
           return `
-            <tr>
-              <td class="tabular"><strong>${escapeHtml(q.id)}</strong></td>
-              <td>
-                <strong>${escapeHtml(ql.title)}</strong>
-                <span class="q-preview-sub">${escapeHtml(ql.prompt)}</span>
-              </td>
-              <td><strong>${escapeHtml(q.correctKey)}.</strong> ${escapeHtml(co ? co.text : '')}</td>
-              <td style="white-space:nowrap;">
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}" style="color:var(--bnu-red);">${t.actDelete}</button>
-              </td>
-            </tr>
+            <article class="q-bank-card">
+              <div class="q-card-head">
+                <div class="q-card-badges">
+                  <span class="q-id-pill tabular">${escapeHtml(q.id)}</span>
+                  <span class="q-round-pill">${escapeHtml(t.bankTie)}</span>
+                </div>
+                <div class="q-card-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}">${t.actDelete}</button>
+                </div>
+              </div>
+              <h4 class="q-card-title">${escapeHtml(ql.title)}</h4>
+              <p class="q-card-prompt">${escapeHtml(ql.prompt)}</p>
+              <div class="q-card-options">${optsHtml}</div>
+              ${calcHtml}
+            </article>
           `;
         })
         .join('');
@@ -580,6 +652,7 @@
   // ---------------------------------------------------------------------------
   function showScreen(name, transition = 'push') {
     activeScreen = name;
+    $('appMain').classList.toggle('align-top', name === 'admin');
     const animClass = transition === 'pop' ? 'ios-pop' : transition === 'zoom' ? 'ios-zoom' : 'ios-push';
     Object.keys(screens).forEach((key) => {
       const el = screens[key];
@@ -1228,6 +1301,28 @@
   // ---------------------------------------------------------------------------
   function bindEvents() {
     setupId3Boxes();
+
+    $('btnTextSizeQuick').addEventListener('click', () => {
+      playSfx('tap');
+      const idx = TEXT_SCALES.indexOf(Number(settings.textScale));
+      const nextScale = TEXT_SCALES[(idx + 1) % TEXT_SCALES.length];
+      applyTextScale(nextScale, true);
+    });
+
+    $('textSizePicker').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-scale]');
+      if (!btn) return;
+      playSfx('tap');
+      applyTextScale(Number(btn.dataset.scale), true);
+    });
+
+    $('roundFilterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-rfilter]');
+      if (!btn) return;
+      playSfx('tap');
+      bankRoundFilter = btn.dataset.rfilter;
+      renderQuestionBankTable();
+    });
 
     $('btnLangToggle').addEventListener('click', () => {
       playSfx('tap');

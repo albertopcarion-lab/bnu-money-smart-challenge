@@ -137,6 +137,15 @@ window.BNU_QUIZ_DATA = {
       tbOfficialAns: 'Official Answer:',
       tbCalc: 'Calculation:',
 
+      setTextSizeTitle: 'Text Size (Instant Preview)',
+      setTextSizeDesc: 'Adjust quiz questions, choices, and interface text size for comfortable iPad viewing.',
+      sizeS: 'Small',
+      sizeM: 'Normal',
+      sizeL: 'Large',
+      sizeXL: 'XL',
+      sizePreview: 'Preview: BNU Money Smart Challenge — Think Fast. Spend Smart. Win Big!',
+      filterAll: 'All Rounds',
+
       setRandTitle: 'Randomize Questions & Options',
       setRandDesc: 'Shuffles questions within each round and shuffles A–D choices.',
       setRandCheck: 'Enable randomization',
@@ -292,6 +301,15 @@ window.BNU_QUIZ_DATA = {
       tbKeepHidden: '參賽者望住 iPad 時請保持隱藏。',
       tbOfficialAns: '標準答案：',
       tbCalc: '計算步驟：',
+
+      setTextSizeTitle: '字體大小（即時套用）',
+      setTextSizeDesc: '調整題目、選項及介面文字大小，方便不同 iPad 距離閱讀。',
+      sizeS: '細',
+      sizeM: '標準',
+      sizeL: '大',
+      sizeXL: '特大',
+      sizePreview: '預覽文字：BNU 理財智醒挑戰賽 — 快人一步・精明消費・贏大獎！',
+      filterAll: '全部回合',
 
       setRandTitle: '隨機排列題目及選項',
       setRandDesc: '每個回合內隨機排列題目，並打亂 A–D 選項次序以防洩題。',

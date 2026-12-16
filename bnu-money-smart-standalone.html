@@ -57,6 +57,7 @@
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "PingFang HK", "PingFang TC", "Hiragino Sans CNS", "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
   --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-scale: 1;
 }
 
 *, *::before, *::after {
@@ -71,8 +72,8 @@ html, body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.45;
+  font-size: calc(16px * var(--text-scale));
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   touch-action: manipulation;
   overflow-x: hidden;
@@ -109,26 +110,27 @@ button {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid rgba(0, 32, 91, 0.08);
 }
 
 .header-inner {
-  max-width: 1040px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 10px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
 }
 
 .brand-lockup {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .brand-logo {
@@ -146,12 +148,15 @@ button {
   background: var(--bnu-blue-soft);
   padding: 5px 12px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* ==========================================================================
@@ -160,12 +165,17 @@ button {
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: 1040px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 22px 24px 36px;
+  padding: 22px 24px 40px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+.app-main.align-top {
+  justify-content: flex-start;
+  padding-top: 18px;
 }
 
 .screen {
@@ -840,10 +850,10 @@ button {
 
 .question-prompt {
   margin: 0 0 26px;
-  font-size: clamp(20px, 2.5vw, 25px);
+  font-size: calc(clamp(20px, 2.4vw, 25px) * var(--text-scale));
   font-weight: 800;
   color: var(--text-primary);
-  line-height: 1.36;
+  line-height: 1.38;
   letter-spacing: -0.015em;
 }
 
@@ -865,9 +875,9 @@ button {
   border-bottom-width: 4px;
   border-radius: var(--radius-tile);
   color: var(--text-primary);
-  font-size: 16.5px;
+  font-size: calc(16.5px * var(--text-scale));
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.38;
   transition: transform 160ms var(--ios-spring), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -1192,7 +1202,7 @@ button {
   animation: sheetRise 320ms var(--ios-spring) both;
 }
 
-.modal-card.wide { max-width: 660px; }
+.modal-card.wide { max-width: 780px; }
 
 @keyframes sheetRise {
   from { opacity: 0; transform: translateY(34px) scale(0.96); }
@@ -1203,13 +1213,92 @@ button {
 .modal-sub { margin: 0 0 18px; font-size: 14.5px; color: var(--text-secondary); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 
-.settings-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-.setting-item { background: var(--bg-tile); border: 1.5px solid var(--border-tile); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
-.setting-item h4 { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--bnu-navy); }
-.setting-item p { margin: 0; font-size: 13px; color: var(--text-muted); }
+/* ==========================================================================
+   iPad-Optimized Settings Grid & Text Size Picker
+   ========================================================================== */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.setting-item {
+  background: var(--bg-tile);
+  border: 1.5px solid var(--border-tile);
+  border-radius: 20px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setting-item.full-span {
+  grid-column: 1 / -1;
+}
+
+.setting-item h4 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--bnu-navy);
+}
+
+.setting-item p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.text-size-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.text-size-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(72px, 1fr));
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-tile);
+  border-radius: 16px;
+  padding: 5px;
+  gap: 6px;
+}
+
+.text-size-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 800;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ios-spring);
+}
+
+.text-size-btn.active {
+  background: var(--bnu-navy);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 32, 91, 0.22);
+}
+
+.text-size-preview {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1.5px dashed var(--border-tile);
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 700;
+  color: var(--text-primary);
+}
 
 /* ==========================================================================
-   Question & Answer Customizer (Backend Settings)
+   iPad-Optimized Question Bank Cards & Customizer
    ========================================================================== */
 .ios-segment {
   display: inline-flex;
@@ -1225,9 +1314,11 @@ button {
   background: transparent;
   color: var(--text-secondary);
   font-weight: 700;
-  font-size: 13.5px;
-  padding: 7px 14px;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 8px 16px;
   border-radius: 10px;
+  white-space: nowrap;
   transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -1237,23 +1328,230 @@ button {
   box-shadow: 0 2px 8px rgba(0, 32, 91, 0.1);
 }
 
+.bank-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.bank-toolbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bank-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.bank-toolbar-actions .btn {
+  min-height: 42px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.round-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-pill {
+  min-height: 38px;
+  padding: 6px 15px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-tile);
+  background: #FFFFFF;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: all 150ms ease;
+}
+
+.filter-pill.active {
+  background: var(--bnu-navy);
+  border-color: var(--bnu-navy);
+  color: #FFFFFF;
+}
+
+.q-bank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.q-bank-card {
+  background: var(--bg-tile);
+  border: 1.5px solid var(--border-tile);
+  border-radius: 20px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.q-bank-card:hover {
+  border-color: var(--bnu-blue);
+  box-shadow: 0 6px 18px rgba(0, 32, 91, 0.06);
+}
+
+.q-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.q-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-id-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 11px;
+  border-radius: 10px;
+  background: var(--bnu-navy);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.q-round-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  border: 1px solid var(--border-tile);
+  color: var(--bnu-navy);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.q-pts-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bnu-blue-soft);
+  color: var(--bnu-blue);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.q-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-card-actions .btn {
+  min-height: 40px;
+  padding: 6px 16px;
+  font-size: 14px;
+}
+
+.q-card-title {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 800;
+  color: var(--bnu-navy);
+}
+
+.q-card-prompt {
+  margin: 0;
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.48;
+}
+
+.q-card-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.q-card-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-subtle);
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.q-card-opt.is-correct {
+  background: var(--emerald-soft);
+  border-color: #6EE7B7;
+  color: #065F46;
+  font-weight: 700;
+}
+
+.q-opt-tag {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--bg-tile);
+  color: var(--bnu-navy);
+  font-size: 12px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.q-card-opt.is-correct .q-opt-tag {
+  background: var(--emerald);
+  color: #FFFFFF;
+}
+
+.q-card-calc {
+  font-size: 13.5px;
+  color: #065F46;
+  background: var(--emerald-soft);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
 .field textarea,
 .field select {
   width: 100%;
+  min-height: 48px;
   padding: 11px 14px;
   border-radius: 14px;
   border: 2px solid var(--border-tile);
   background: var(--bg-tile);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.48;
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .field textarea {
-  min-height: 76px;
+  min-height: 92px;
   resize: vertical;
 }
 
@@ -1266,18 +1564,19 @@ button {
 }
 
 .editor-scroll {
-  max-height: 62vh;
+  max-height: 64vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding-right: 4px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .editor-row-3 {
   display: grid;
   grid-template-columns: 1.45fr 0.7fr 1.25fr;
-  gap: 12px;
+  gap: 14px;
 }
 
 .correct-picker {
@@ -1287,7 +1586,7 @@ button {
 }
 
 .correct-pick-btn {
-  height: 44px;
+  height: 48px;
   border-radius: 12px;
   border: 2px solid var(--border-tile);
   background: var(--bg-tile);
@@ -1307,23 +1606,23 @@ button {
 .editor-options-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 12px;
 }
 
 .editor-opt-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .editor-opt-badge {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   background: var(--bnu-blue-soft);
   color: var(--bnu-navy);
   font-weight: 900;
-  font-size: 14px;
+  font-size: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1336,40 +1635,38 @@ button {
 }
 
 .editor-opt-row input {
-  min-height: 44px !important;
-  font-size: 14.5px !important;
-  padding: 8px 12px !important;
-}
-
-.q-preview-sub {
-  display: block;
-  font-size: 12.5px;
-  color: var(--text-muted);
-  margin-top: 2px;
-  max-width: 340px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-height: 48px !important;
+  font-size: 15px !important;
+  padding: 10px 14px !important;
 }
 
 .bank-summary-bar {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 800;
   color: var(--bnu-navy);
   background: var(--bnu-blue-soft);
-  padding: 6px 14px;
+  padding: 7px 15px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
 }
 
 /* ==========================================================================
    Responsive (iPad Portrait & Narrow Screens)
    ========================================================================== */
-@media (max-width: 840px) {
+@media (max-width: 900px) {
+  .app-main {
+    padding: 16px 16px 32px;
+  }
+
+  .card-panel {
+    padding: 22px 20px;
+  }
+
   .intro-stage,
-  .round-splash,
-  .settings-grid {
+  .round-splash {
     grid-template-columns: 1fr;
     text-align: center;
+    padding: 30px 28px;
   }
 
   .intro-chips,
@@ -1390,14 +1687,25 @@ button {
   }
 }
 
+@media (max-width: 720px) {
+  .settings-grid,
+  .q-card-options,
+  .editor-row-3,
+  .editor-options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .text-size-picker {
+    width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .app-main { padding: 14px 12px 28px; }
-  .header-inner { padding: 8px 14px; }
+  .header-inner { padding: 8px 12px; }
   .brand-pill { display: none; }
-  .intro-stage, .round-splash, .checkin-card, .question-card, .completion-card, .card-panel { padding: 24px 18px; }
-  .options-grid,
-  .editor-row-3,
-  .editor-options-grid { grid-template-columns: 1fr; }
+  .intro-stage, .round-splash, .checkin-card, .question-card, .completion-card, .card-panel { padding: 20px 16px; }
+  .options-grid { grid-template-columns: 1fr; }
   .quiz-hud { flex-wrap: wrap; }
   .hud-progress { order: 3; max-width: none; width: 100%; }
 }
@@ -1416,6 +1724,7 @@ button {
       </div>
 
       <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnTextSizeQuick" style="min-height:36px; padding:4px 12px;" title="Adjust text size">Aa</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnLangToggle" style="min-height:36px; padding:4px 13px;">EN</button>
         <button type="button" class="btn btn-ghost" id="btnSoundToggle" title="Toggle sound effects">音效：開</button>
         <button type="button" class="btn btn-ghost" id="btnRulesModal">比賽規則</button>
@@ -1690,68 +1999,91 @@ button {
           </div>
         </div>
 
-        <!-- TAB 3: Questions & Answers Customizer -->
+        <!-- TAB 3: Questions & Answers Customizer (iPad Card Layout) -->
         <div id="admin-tab-answerkey" class="admin-tab-panel hidden">
-          <div class="admin-toolbar">
-            <div class="ios-segment" role="tablist" aria-label="Question bank type">
-              <button type="button" class="ios-segment-btn active" id="btnBankMain" data-bank="main">正式題庫</button>
-              <button type="button" class="ios-segment-btn" id="btnBankTie" data-bank="tie">加時賽題庫</button>
+          <div class="bank-toolbar">
+            <div class="bank-toolbar-top">
+              <div class="ios-segment" role="tablist" aria-label="Question bank type">
+                <button type="button" class="ios-segment-btn active" id="btnBankMain" data-bank="main">正式題庫</button>
+                <button type="button" class="ios-segment-btn" id="btnBankTie" data-bank="tie">加時賽題庫</button>
+              </div>
+              <span class="bank-summary-bar tabular" id="bankSummaryBar">10 條題目 • 滿分 18 分</span>
             </div>
 
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-              <span class="bank-summary-bar tabular" id="bankSummaryBar">10 題 • 滿分 18 分</span>
+            <div class="bank-toolbar-actions">
               <button type="button" class="btn btn-play btn-sm" id="btnAddQuestion">+ 新增題目</button>
               <button type="button" class="btn btn-secondary btn-sm" id="btnExportBank">匯出題庫</button>
               <button type="button" class="btn btn-secondary btn-sm" id="btnImportBank">匯入題庫</button>
               <input type="file" id="inputImportBank" accept="application/json,.json" class="hidden" />
               <button type="button" class="btn btn-danger btn-sm" id="btnResetBank">還原預設</button>
             </div>
+
+            <div class="round-filter-bar" id="roundFilterBar">
+              <button type="button" class="filter-pill active" data-rfilter="all" id="filterAllBtn">全部回合</button>
+              <button type="button" class="filter-pill" data-rfilter="1" id="filterR1Btn">第 1 回合</button>
+              <button type="button" class="filter-pill" data-rfilter="2" id="filterR2Btn">第 2 回合</button>
+              <button type="button" class="filter-pill" data-rfilter="3" id="filterR3Btn">第 3 回合</button>
+            </div>
           </div>
 
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr id="answerKeyHeadRow">
-                  <th>ID</th>
-                  <th>回合</th>
-                  <th>題目及主題</th>
-                  <th>標準答案</th>
-                  <th>分數</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="answerKeyBody"></tbody>
-            </table>
-          </div>
+          <div id="answerKeyBody" class="q-bank-list"></div>
         </div>
 
-        <!-- TAB 4: Settings -->
+        <!-- TAB 4: Settings (iPad-Optimized) -->
         <div id="admin-tab-settings" class="admin-tab-panel hidden">
           <div class="settings-grid">
+            <div class="setting-item full-span">
+              <div class="text-size-row">
+                <div>
+                  <h4 id="setTextSizeTitle">字體大小（即時套用）</h4>
+                  <p id="setTextSizeDesc">調整題目、選項及介面文字大小，方便不同 iPad 距離閱讀。</p>
+                </div>
+                <div class="text-size-picker" id="textSizePicker" role="radiogroup" aria-label="Text size">
+                  <button type="button" class="text-size-btn" data-scale="0.9" id="sizeBtnS">細</button>
+                  <button type="button" class="text-size-btn active" data-scale="1" id="sizeBtnM">標準</button>
+                  <button type="button" class="text-size-btn" data-scale="1.15" id="sizeBtnL">大</button>
+                  <button type="button" class="text-size-btn" data-scale="1.3" id="sizeBtnXL">特大</button>
+                </div>
+              </div>
+              <div class="text-size-preview" id="textSizePreview">預覽文字：BNU 理財智醒挑戰賽 — 快人一步・精明消費・贏大獎！</div>
+            </div>
+
             <div class="setting-item">
-              <h4 id="setRandTitle">隨機排列題目及選項</h4>
-              <p id="setRandDesc">每個回合內隨機排列題目，並打亂 A–D 選項次序以防洩題。</p>
+              <div>
+                <h4 id="setRandTitle">隨機排列題目及選項</h4>
+                <p id="setRandDesc">每個回合內隨機排列題目，並打亂 A–D 選項次序以防洩題。</p>
+              </div>
               <label class="consent-pill"><input type="checkbox" id="settingRandomize" /><span id="setRandCheck">啟用隨機排列（建議）</span></label>
             </div>
+
             <div class="setting-item">
-              <h4 id="setScoreTitle">完成後顯示總分</h4>
-              <p id="setScoreDesc">正確答案永遠隱藏；可選擇於完成畫面顯示參賽者總分。</p>
+              <div>
+                <h4 id="setScoreTitle">完成後顯示總分</h4>
+                <p id="setScoreDesc">正確答案永遠隱藏；可選擇於完成畫面顯示參賽者總分。</p>
+              </div>
               <label class="consent-pill"><input type="checkbox" id="settingShowScore" /><span id="setScoreCheck">顯示總分</span></label>
             </div>
+
             <div class="setting-item">
-              <h4 id="setTimeTitle">限時設定（分鐘）</h4>
-              <p id="setTimeDesc">預設為 5 分鐘，系統會同步精準記錄毫秒級完成時間。</p>
+              <div>
+                <h4 id="setTimeTitle">限時設定（分鐘）</h4>
+                <p id="setTimeDesc">預設為 5 分鐘，系統會同步精準記錄毫秒級完成時間。</p>
+              </div>
               <div class="field"><input type="number" id="settingDurationMin" min="1" max="30" value="5" /></div>
             </div>
+
             <div class="setting-item">
-              <h4 id="setPinTitle">職員管理密碼（PIN）</h4>
-              <p id="setPinDesc">進入主辦方管理後台的密碼（預設：<code>2026</code>）。</p>
+              <div>
+                <h4 id="setPinTitle">職員管理密碼（PIN）</h4>
+                <p id="setPinDesc">進入主辦方管理後台的密碼（預設：<code>2026</code>）。</p>
+              </div>
               <div class="field"><input type="text" id="settingPin" maxlength="8" /></div>
             </div>
           </div>
-          <div style="margin-top: 18px; display:flex; align-items:center; gap:12px;">
-            <button type="button" class="btn btn-primary" id="btnSaveSettings">儲存設定</button>
-            <span id="settingsSavedMsg" style="font-size: 14px; font-weight: 700; color: var(--emerald);" class="hidden">已儲存！</span>
+
+          <div style="margin-top: 22px; display:flex; align-items:center; gap:14px;">
+            <button type="button" class="btn btn-primary btn-lg" id="btnSaveSettings">儲存設定</button>
+            <span id="settingsSavedMsg" style="font-size: 15px; font-weight: 800; color: var(--emerald);" class="hidden">已儲存！</span>
           </div>
         </div>
       </div>
@@ -2033,6 +2365,15 @@ window.BNU_QUIZ_DATA = {
       tbOfficialAns: 'Official Answer:',
       tbCalc: 'Calculation:',
 
+      setTextSizeTitle: 'Text Size (Instant Preview)',
+      setTextSizeDesc: 'Adjust quiz questions, choices, and interface text size for comfortable iPad viewing.',
+      sizeS: 'Small',
+      sizeM: 'Normal',
+      sizeL: 'Large',
+      sizeXL: 'XL',
+      sizePreview: 'Preview: BNU Money Smart Challenge — Think Fast. Spend Smart. Win Big!',
+      filterAll: 'All Rounds',
+
       setRandTitle: 'Randomize Questions & Options',
       setRandDesc: 'Shuffles questions within each round and shuffles A–D choices.',
       setRandCheck: 'Enable randomization',
@@ -2188,6 +2529,15 @@ window.BNU_QUIZ_DATA = {
       tbKeepHidden: '參賽者望住 iPad 時請保持隱藏。',
       tbOfficialAns: '標準答案：',
       tbCalc: '計算步驟：',
+
+      setTextSizeTitle: '字體大小（即時套用）',
+      setTextSizeDesc: '調整題目、選項及介面文字大小，方便不同 iPad 距離閱讀。',
+      sizeS: '細',
+      sizeM: '標準',
+      sizeL: '大',
+      sizeXL: '特大',
+      sizePreview: '預覽文字：BNU 理財智醒挑戰賽 — 快人一步・精明消費・贏大獎！',
+      filterAll: '全部回合',
 
       setRandTitle: '隨機排列題目及選項',
       setRandDesc: '每個回合內隨機排列題目，並打亂 A–D 選項次序以防洩題。',
@@ -2639,13 +2989,16 @@ window.BNU_QUIZ_DATA = {
   const STORAGE_SETTINGS = 'bnu_money_smart_settings_v2';
   const STORAGE_BANK = 'bnu_money_smart_bank_v1';
 
+  const TEXT_SCALES = [0.9, 1, 1.15, 1.3];
+
   const DEFAULT_SETTINGS = {
     randomize: true,
     showScore: false,
     durationSeconds: DATA.meta.defaultDurationSeconds || 300,
     pin: '2026',
     sound: true,
-    lang: window.BNU_DEFAULT_LANG || 'zh-HK'
+    lang: window.BNU_DEFAULT_LANG || 'zh-HK',
+    textScale: 1
   };
 
   const memStore = {};
@@ -2688,6 +3041,7 @@ window.BNU_QUIZ_DATA = {
 
   let settings = Object.assign({}, DEFAULT_SETTINGS, storage.get(STORAGE_SETTINGS, {}));
   if (!DATA.i18n[settings.lang]) settings.lang = 'zh-HK';
+  if (!TEXT_SCALES.includes(Number(settings.textScale))) settings.textScale = 1;
   let attempts = storage.get(STORAGE_ATTEMPTS, []);
   let bank = loadBank();
 
@@ -2708,7 +3062,8 @@ window.BNU_QUIZ_DATA = {
 
   // Question Editor state
   let bankViewMode = 'main'; // 'main' | 'tie'
-  let editorDraft = null; // { mode, isNew, id, round, points, correctKey, draftLang, zh-HK: {...}, en: {...} }
+  let bankRoundFilter = 'all'; // 'all' | '1' | '2' | '3'
+  let editorDraft = null;
 
   const $ = (id) => document.getElementById(id);
   const T = () => DATA.i18n[settings.lang] || DATA.i18n['zh-HK'];
@@ -2838,6 +3193,19 @@ window.BNU_QUIZ_DATA = {
     $('tbKeepHiddenNote').textContent = t.tbKeepHidden;
 
     // Settings
+    $('setTextSizeTitle').textContent = t.setTextSizeTitle;
+    $('setTextSizeDesc').textContent = t.setTextSizeDesc;
+    $('sizeBtnS').textContent = t.sizeS;
+    $('sizeBtnM').textContent = t.sizeM;
+    $('sizeBtnL').textContent = t.sizeL;
+    $('sizeBtnXL').textContent = t.sizeXL;
+    $('textSizePreview').textContent = t.sizePreview;
+    $('filterAllBtn').textContent = t.filterAll;
+    $('filterR1Btn').textContent = `${DATA.rounds[0][settings.lang].code} • ${DATA.rounds[0][settings.lang].name}`;
+    $('filterR2Btn').textContent = `${DATA.rounds[1][settings.lang].code} • ${DATA.rounds[1][settings.lang].name}`;
+    $('filterR3Btn').textContent = `${DATA.rounds[2][settings.lang].code} • ${DATA.rounds[2][settings.lang].name}`;
+    applyTextScale(settings.textScale, false);
+
     $('setRandTitle').textContent = t.setRandTitle;
     $('setRandDesc').textContent = t.setRandDesc;
     $('setRandCheck').textContent = t.setRandCheck;
@@ -2881,6 +3249,25 @@ window.BNU_QUIZ_DATA = {
     }
   }
 
+  function applyTextScale(scale, persist = true) {
+    const val = TEXT_SCALES.includes(Number(scale)) ? Number(scale) : 1;
+    settings.textScale = val;
+    document.documentElement.style.setProperty('--text-scale', String(val));
+    if (persist) storage.set(STORAGE_SETTINGS, settings);
+
+    const t = T();
+    const labelMap = { 0.9: t.sizeS, 1: '', 1.15: t.sizeL, 1.3: t.sizeXL };
+    const suffix = labelMap[val] ? ` ${labelMap[val]}` : '';
+    const quickBtn = $('btnTextSizeQuick');
+    if (quickBtn) quickBtn.textContent = `Aa${suffix}`;
+
+    document.querySelectorAll('#textSizePicker button').forEach((btn) => {
+      const isAct = Number(btn.dataset.scale) === val;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-checked', String(isAct));
+    });
+  }
+
   function renderRulesModal() {
     const list = DATA.rules[settings.lang] || DATA.rules['zh-HK'];
     $('rulesModalBody').innerHTML = list
@@ -2889,7 +3276,7 @@ window.BNU_QUIZ_DATA = {
   }
 
   // ---------------------------------------------------------------------------
-  // Backend Question & Answer Customizer
+  // Backend Question & Answer Customizer (iPad Spacious Card View)
   // ---------------------------------------------------------------------------
   function renderQuestionBankTable() {
     const t = T();
@@ -2897,58 +3284,93 @@ window.BNU_QUIZ_DATA = {
 
     $('btnBankMain').classList.toggle('active', isMain);
     $('btnBankTie').classList.toggle('active', !isMain);
+    $('roundFilterBar').classList.toggle('hidden', !isMain);
+
+    document.querySelectorAll('#roundFilterBar button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.rfilter === bankRoundFilter);
+    });
 
     if (isMain) {
       $('bankSummaryBar').textContent = t.bankSummaryMain(bank.questions.length, getActiveMaxScore());
-      $('answerKeyHeadRow').innerHTML = `
-        <th>ID</th><th>${t.edRoundLabel}</th><th>${t.colTopicPrompt}</th>
-        <th>${t.colCorrectAns}</th><th>${t.colPts}</th><th>${t.colActions}</th>
-      `;
-      const sorted = bank.questions.slice().sort((a, b) => Number(a.round) - Number(b.round));
-      $('answerKeyBody').innerHTML = sorted
+      let list = bank.questions.slice().sort((a, b) => Number(a.round) - Number(b.round));
+      if (bankRoundFilter !== 'all') {
+        list = list.filter((q) => String(q.round) === bankRoundFilter);
+      }
+
+      $('answerKeyBody').innerHTML = list
         .map((q) => {
           const ql = getLocalizedQuestion(q, settings.lang);
-          const co = ql.options.find((o) => o.key === q.correctKey) || ql.options[0];
+          const roundObj = DATA.rounds.find((r) => r.id === Number(q.round)) || DATA.rounds[0];
+          const rl = roundObj[settings.lang];
+          const optsHtml = (ql.options || [])
+            .map((opt) => {
+              const isCorrect = opt.key === q.correctKey;
+              return `
+                <div class="q-card-opt${isCorrect ? ' is-correct' : ''}">
+                  <span class="q-opt-tag">${escapeHtml(opt.key)}</span>
+                  <span>${escapeHtml(opt.text)}</span>
+                </div>
+              `;
+            })
+            .join('');
+
           return `
-            <tr>
-              <td class="tabular"><strong>${escapeHtml(q.id)}</strong></td>
-              <td style="white-space:nowrap;">${t.roundWord(q.round)}</td>
-              <td>
-                <strong>${escapeHtml(ql.title)}</strong>
-                <span class="q-preview-sub">${escapeHtml(ql.prompt)}</span>
-              </td>
-              <td><strong>${escapeHtml(q.correctKey)}.</strong> ${escapeHtml(co ? co.text : '')}</td>
-              <td class="tabular"><strong>${q.points}</strong></td>
-              <td style="white-space:nowrap;">
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}" style="color:var(--bnu-red);">${t.actDelete}</button>
-              </td>
-            </tr>
+            <article class="q-bank-card">
+              <div class="q-card-head">
+                <div class="q-card-badges">
+                  <span class="q-id-pill tabular">${escapeHtml(q.id)}</span>
+                  <span class="q-round-pill">${escapeHtml(rl.code)} • ${escapeHtml(rl.name)}</span>
+                  <span class="q-pts-pill tabular">${t.ptLabel(q.points)}</span>
+                </div>
+                <div class="q-card-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}">${t.actDelete}</button>
+                </div>
+              </div>
+              <h4 class="q-card-title">${escapeHtml(ql.title)}</h4>
+              <p class="q-card-prompt">${escapeHtml(ql.prompt)}</p>
+              <div class="q-card-options">${optsHtml}</div>
+            </article>
           `;
         })
         .join('');
     } else {
       $('bankSummaryBar').textContent = t.bankSummaryTie(bank.tieBreakers.length);
-      $('answerKeyHeadRow').innerHTML = `
-        <th>ID</th><th>${t.colTopicPrompt}</th><th>${t.colCorrectAns}</th><th>${t.colActions}</th>
-      `;
       $('answerKeyBody').innerHTML = bank.tieBreakers
         .map((q) => {
           const ql = getLocalizedQuestion(q, settings.lang);
-          const co = ql.options.find((o) => o.key === q.correctKey) || ql.options[0];
+          const optsHtml = (ql.options || [])
+            .map((opt) => {
+              const isCorrect = opt.key === q.correctKey;
+              return `
+                <div class="q-card-opt${isCorrect ? ' is-correct' : ''}">
+                  <span class="q-opt-tag">${escapeHtml(opt.key)}</span>
+                  <span>${escapeHtml(opt.text)}</span>
+                </div>
+              `;
+            })
+            .join('');
+          const calcHtml = ql.calculation
+            ? `<div class="q-card-calc">${t.tbCalc} ${escapeHtml(ql.calculation)}</div>`
+            : '';
+
           return `
-            <tr>
-              <td class="tabular"><strong>${escapeHtml(q.id)}</strong></td>
-              <td>
-                <strong>${escapeHtml(ql.title)}</strong>
-                <span class="q-preview-sub">${escapeHtml(ql.prompt)}</span>
-              </td>
-              <td><strong>${escapeHtml(q.correctKey)}.</strong> ${escapeHtml(co ? co.text : '')}</td>
-              <td style="white-space:nowrap;">
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}" style="color:var(--bnu-red);">${t.actDelete}</button>
-              </td>
-            </tr>
+            <article class="q-bank-card">
+              <div class="q-card-head">
+                <div class="q-card-badges">
+                  <span class="q-id-pill tabular">${escapeHtml(q.id)}</span>
+                  <span class="q-round-pill">${escapeHtml(t.bankTie)}</span>
+                </div>
+                <div class="q-card-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-qact="edit" data-qid="${escapeHtml(q.id)}">${t.actEdit}</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-qact="delete" data-qid="${escapeHtml(q.id)}">${t.actDelete}</button>
+                </div>
+              </div>
+              <h4 class="q-card-title">${escapeHtml(ql.title)}</h4>
+              <p class="q-card-prompt">${escapeHtml(ql.prompt)}</p>
+              <div class="q-card-options">${optsHtml}</div>
+              ${calcHtml}
+            </article>
           `;
         })
         .join('');
@@ -3209,6 +3631,7 @@ window.BNU_QUIZ_DATA = {
   // ---------------------------------------------------------------------------
   function showScreen(name, transition = 'push') {
     activeScreen = name;
+    $('appMain').classList.toggle('align-top', name === 'admin');
     const animClass = transition === 'pop' ? 'ios-pop' : transition === 'zoom' ? 'ios-zoom' : 'ios-push';
     Object.keys(screens).forEach((key) => {
       const el = screens[key];
@@ -3857,6 +4280,28 @@ window.BNU_QUIZ_DATA = {
   // ---------------------------------------------------------------------------
   function bindEvents() {
     setupId3Boxes();
+
+    $('btnTextSizeQuick').addEventListener('click', () => {
+      playSfx('tap');
+      const idx = TEXT_SCALES.indexOf(Number(settings.textScale));
+      const nextScale = TEXT_SCALES[(idx + 1) % TEXT_SCALES.length];
+      applyTextScale(nextScale, true);
+    });
+
+    $('textSizePicker').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-scale]');
+      if (!btn) return;
+      playSfx('tap');
+      applyTextScale(Number(btn.dataset.scale), true);
+    });
+
+    $('roundFilterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-rfilter]');
+      if (!btn) return;
+      playSfx('tap');
+      bankRoundFilter = btn.dataset.rfilter;
+      renderQuestionBankTable();
+    });
 
     $('btnLangToggle').addEventListener('click', () => {
       playSfx('tap');

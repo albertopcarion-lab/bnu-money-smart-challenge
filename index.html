@@ -29,6 +29,7 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnTextSizeQuick" style="min-height:36px; padding:4px 12px;" title="Adjust text size">Aa</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnLangToggle" style="min-height:36px; padding:4px 13px;">EN</button>
         <button type="button" class="btn btn-ghost" id="btnSoundToggle" title="Toggle sound effects">音效：開</button>
         <button type="button" class="btn btn-ghost" id="btnRulesModal">比賽規則</button>
@@ -303,68 +304,91 @@
           </div>
         </div>
 
-        <!-- TAB 3: Questions & Answers Customizer -->
+        <!-- TAB 3: Questions & Answers Customizer (iPad Card Layout) -->
         <div id="admin-tab-answerkey" class="admin-tab-panel hidden">
-          <div class="admin-toolbar">
-            <div class="ios-segment" role="tablist" aria-label="Question bank type">
-              <button type="button" class="ios-segment-btn active" id="btnBankMain" data-bank="main">正式題庫</button>
-              <button type="button" class="ios-segment-btn" id="btnBankTie" data-bank="tie">加時賽題庫</button>
+          <div class="bank-toolbar">
+            <div class="bank-toolbar-top">
+              <div class="ios-segment" role="tablist" aria-label="Question bank type">
+                <button type="button" class="ios-segment-btn active" id="btnBankMain" data-bank="main">正式題庫</button>
+                <button type="button" class="ios-segment-btn" id="btnBankTie" data-bank="tie">加時賽題庫</button>
+              </div>
+              <span class="bank-summary-bar tabular" id="bankSummaryBar">10 條題目 • 滿分 18 分</span>
             </div>
 
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-              <span class="bank-summary-bar tabular" id="bankSummaryBar">10 題 • 滿分 18 分</span>
+            <div class="bank-toolbar-actions">
               <button type="button" class="btn btn-play btn-sm" id="btnAddQuestion">+ 新增題目</button>
               <button type="button" class="btn btn-secondary btn-sm" id="btnExportBank">匯出題庫</button>
               <button type="button" class="btn btn-secondary btn-sm" id="btnImportBank">匯入題庫</button>
               <input type="file" id="inputImportBank" accept="application/json,.json" class="hidden" />
               <button type="button" class="btn btn-danger btn-sm" id="btnResetBank">還原預設</button>
             </div>
+
+            <div class="round-filter-bar" id="roundFilterBar">
+              <button type="button" class="filter-pill active" data-rfilter="all" id="filterAllBtn">全部回合</button>
+              <button type="button" class="filter-pill" data-rfilter="1" id="filterR1Btn">第 1 回合</button>
+              <button type="button" class="filter-pill" data-rfilter="2" id="filterR2Btn">第 2 回合</button>
+              <button type="button" class="filter-pill" data-rfilter="3" id="filterR3Btn">第 3 回合</button>
+            </div>
           </div>
 
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr id="answerKeyHeadRow">
-                  <th>ID</th>
-                  <th>回合</th>
-                  <th>題目及主題</th>
-                  <th>標準答案</th>
-                  <th>分數</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="answerKeyBody"></tbody>
-            </table>
-          </div>
+          <div id="answerKeyBody" class="q-bank-list"></div>
         </div>
 
-        <!-- TAB 4: Settings -->
+        <!-- TAB 4: Settings (iPad-Optimized) -->
         <div id="admin-tab-settings" class="admin-tab-panel hidden">
           <div class="settings-grid">
+            <div class="setting-item full-span">
+              <div class="text-size-row">
+                <div>
+                  <h4 id="setTextSizeTitle">字體大小（即時套用）</h4>
+                  <p id="setTextSizeDesc">調整題目、選項及介面文字大小，方便不同 iPad 距離閱讀。</p>
+                </div>
+                <div class="text-size-picker" id="textSizePicker" role="radiogroup" aria-label="Text size">
+                  <button type="button" class="text-size-btn" data-scale="0.9" id="sizeBtnS">細</button>
+                  <button type="button" class="text-size-btn active" data-scale="1" id="sizeBtnM">標準</button>
+                  <button type="button" class="text-size-btn" data-scale="1.15" id="sizeBtnL">大</button>
+                  <button type="button" class="text-size-btn" data-scale="1.3" id="sizeBtnXL">特大</button>
+                </div>
+              </div>
+              <div class="text-size-preview" id="textSizePreview">預覽文字：BNU 理財智醒挑戰賽 — 快人一步・精明消費・贏大獎！</div>
+            </div>
+
             <div class="setting-item">
-              <h4 id="setRandTitle">隨機排列題目及選項</h4>
-              <p id="setRandDesc">每個回合內隨機排列題目，並打亂 A–D 選項次序以防洩題。</p>
+              <div>
+                <h4 id="setRandTitle">隨機排列題目及選項</h4>
+                <p id="setRandDesc">每個回合內隨機排列題目，並打亂 A–D 選項次序以防洩題。</p>
+              </div>
               <label class="consent-pill"><input type="checkbox" id="settingRandomize" /><span id="setRandCheck">啟用隨機排列（建議）</span></label>
             </div>
+
             <div class="setting-item">
-              <h4 id="setScoreTitle">完成後顯示總分</h4>
-              <p id="setScoreDesc">正確答案永遠隱藏；可選擇於完成畫面顯示參賽者總分。</p>
+              <div>
+                <h4 id="setScoreTitle">完成後顯示總分</h4>
+                <p id="setScoreDesc">正確答案永遠隱藏；可選擇於完成畫面顯示參賽者總分。</p>
+              </div>
               <label class="consent-pill"><input type="checkbox" id="settingShowScore" /><span id="setScoreCheck">顯示總分</span></label>
             </div>
+
             <div class="setting-item">
-              <h4 id="setTimeTitle">限時設定（分鐘）</h4>
-              <p id="setTimeDesc">預設為 5 分鐘，系統會同步精準記錄毫秒級完成時間。</p>
+              <div>
+                <h4 id="setTimeTitle">限時設定（分鐘）</h4>
+                <p id="setTimeDesc">預設為 5 分鐘，系統會同步精準記錄毫秒級完成時間。</p>
+              </div>
               <div class="field"><input type="number" id="settingDurationMin" min="1" max="30" value="5" /></div>
             </div>
+
             <div class="setting-item">
-              <h4 id="setPinTitle">職員管理密碼（PIN）</h4>
-              <p id="setPinDesc">進入主辦方管理後台的密碼（預設：<code>2026</code>）。</p>
+              <div>
+                <h4 id="setPinTitle">職員管理密碼（PIN）</h4>
+                <p id="setPinDesc">進入主辦方管理後台的密碼（預設：<code>2026</code>）。</p>
+              </div>
               <div class="field"><input type="text" id="settingPin" maxlength="8" /></div>
             </div>
           </div>
-          <div style="margin-top: 18px; display:flex; align-items:center; gap:12px;">
-            <button type="button" class="btn btn-primary" id="btnSaveSettings">儲存設定</button>
-            <span id="settingsSavedMsg" style="font-size: 14px; font-weight: 700; color: var(--emerald);" class="hidden">已儲存！</span>
+
+          <div style="margin-top: 22px; display:flex; align-items:center; gap:14px;">
+            <button type="button" class="btn btn-primary btn-lg" id="btnSaveSettings">儲存設定</button>
+            <span id="settingsSavedMsg" style="font-size: 15px; font-weight: 800; color: var(--emerald);" class="hidden">已儲存！</span>
           </div>
         </div>
       </div>
