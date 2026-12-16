@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BNU Money Smart Challenge</title>
+  <meta name="description" content="BNU Money Smart Challenge — University of Macau Open Day timed quiz game." />
+
+  <!-- iPadOS Standalone PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BNU Quiz" />
+  <meta name="theme-color" content="#00205B" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-180.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas" class="hidden" aria-hidden="true"></canvas>
+
+  <!-- Minimal iOS Translucent Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-lockup">
+        <img src="./assets/bnu-logo.jpeg" alt="BNU Banco Nacional Ultramarino" class="brand-logo" />
+        <span class="brand-pill" id="brandPill">澳大開放日</span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnLangToggle" style="min-height:36px; padding:4px 13px;">EN</button>
+        <button type="button" class="btn btn-ghost" id="btnSoundToggle" title="Toggle sound effects">音效：開</button>
+        <button type="button" class="btn btn-ghost" id="btnRulesModal">比賽規則</button>
+        <button type="button" class="btn btn-ghost" id="btnOrganiser">職員專區</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main" id="appMain">
+    <!-- SCREEN 1: Simple Playful Intro Page (2.png) -->
+    <section id="screen-welcome" class="screen ios-zoom" aria-labelledby="heroHeading">
+      <div class="intro-stage">
+        <div>
+          <div class="intro-kicker" id="introKicker">BNU 限時問答挑戰</div>
+          <h1 class="intro-title" id="heroHeading">理財智醒挑戰賽</h1>
+          <p class="intro-tagline" id="introTagline">快人一步・精明消費・贏大獎！</p>
+
+          <div class="intro-chips">
+            <span class="game-chip tabular" id="chipRounds">3 個回合 • 10 條題目</span>
+            <span class="game-chip tabular" id="welcomeTimeLimit">5:00 限時</span>
+            <span class="game-chip prize" id="chipPrize">贏取耳機大獎</span>
+          </div>
+
+          <button type="button" class="btn btn-play btn-xl" id="btnStartChallenge">
+            <span id="playNowLabel">立即挑戰</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="intro-art-wrap">
+          <img src="./assets/intro-hero.png" alt="Money Smart Challenge illustration" class="intro-art" />
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: Simple Check-In (Name + ID Last 3 Only, No Sidebar) -->
+    <section id="screen-register" class="screen hidden" aria-labelledby="regHeading">
+      <div class="checkin-card">
+        <div class="checkin-header">
+          <div class="checkin-eyebrow" id="checkinEyebrow">快速登記</div>
+          <h2 class="checkin-title" id="regHeading">準備好挑戰未？</h2>
+          <p class="checkin-sub" id="checkinSub">請輸入你的姓名及證件號碼最後 3 位字元。</p>
+        </div>
+
+        <form id="registrationForm" class="form-stack" novalidate>
+          <div id="regErrorBox" class="alert-box alert-danger hidden" role="alert"></div>
+
+          <div class="field">
+            <label for="inputName" id="labelName">你的姓名</label>
+            <input id="inputName" type="text" autocomplete="off" placeholder="例如：陳美玲" required />
+          </div>
+
+          <div class="field">
+            <label for="idDigit1" id="labelId3">證件最後 3 位字元</label>
+            <div class="id3-group" role="group" aria-label="Last 3 characters of ID">
+              <input id="idDigit1" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="First of last 3 ID characters" required />
+              <input id="idDigit2" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="Second of last 3 ID characters" required />
+              <input id="idDigit3" class="id3-box" type="text" maxlength="1" inputmode="text" autocomplete="off" placeholder="•" aria-label="Third of last 3 ID characters" required />
+            </div>
+          </div>
+
+          <label class="consent-pill">
+            <input type="checkbox" id="checkConsent" required />
+            <span id="consentText">本人確認為澳門大學開放日學生、僅參加一次，並同意遵守比賽規則。</span>
+          </label>
+
+          <div class="checkin-actions">
+            <button type="button" class="btn btn-secondary btn-lg" id="btnBackToWelcome">返回</button>
+            <button type="submit" class="btn btn-play btn-lg" id="btnBeginQuiz">
+              <span id="startGameLabel">開始挑戰！</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: Round Splash Stage (1.png / 4.png / 5.png) -->
+    <section id="screen-round-intro" class="screen hidden" aria-live="polite">
+      <div class="round-splash" id="roundSplashCard">
+        <div class="round-art-box">
+          <img id="interstitialImg" src="./assets/round1-money-iq.png" alt="Round illustration" class="round-art" />
+        </div>
+
+        <div>
+          <div class="round-badge-pill" id="interstitialCode">第 1 回合</div>
+          <h2 id="interstitialName">理財智商</h2>
+          <p class="round-sub" id="interstitialSub">測試你的理財知識</p>
+
+          <div class="round-meta-chips">
+            <span class="game-chip tabular" id="interstitialMeta">4 條題目 • 每題 1 分</span>
+          </div>
+
+          <button type="button" class="btn btn-play btn-xl" id="btnContinueRound">
+            <span id="continueRoundLabel">即刻開始！</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: Active Timed Quiz -->
+    <section id="screen-quiz" class="screen hidden" aria-labelledby="questionPrompt">
+      <div class="quiz-hud" id="quizHud">
+        <div class="hud-round">
+          <img id="hudRoundImg" src="./assets/round1-money-iq.png" alt="" class="hud-round-thumb" />
+          <div class="hud-round-text">
+            <span class="hud-round-code" id="quizRoundCode">第 1 回合</span>
+            <span class="hud-round-name" id="quizRoundName">理財智商</span>
+          </div>
+        </div>
+
+        <div class="hud-progress">
+          <div class="hud-progress-label">
+            <span id="quizProgressLabel" class="tabular">第 1 / 10 題</span>
+            <span id="quizParticipantBadge"></span>
+          </div>
+          <div class="seg-bar" id="segProgressBar" aria-label="Quiz progress"></div>
+        </div>
+
+        <div class="timer-pill tabular" id="quizTimer" title="Time remaining">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="quizTimerText">05:00</span>
+        </div>
+      </div>
+
+      <article class="question-card" id="questionCard">
+        <div class="question-top-row">
+          <span class="question-topic" id="questionTopic">需要 vs 想要</span>
+          <span class="points-pill tabular" id="questionPointsTag">+1 分</span>
+        </div>
+
+        <h2 class="question-prompt" id="questionPrompt"></h2>
+
+        <div class="options-grid" id="optionsGrid" role="radiogroup" aria-label="Answer choices"></div>
+
+        <div class="quiz-footer">
+          <span class="quiz-hint" id="quizHint">點擊選擇答案，確認後進入下一題。</span>
+          <button type="button" class="btn btn-primary btn-lg" id="btnNextQuestion" disabled>下一題</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- SCREEN 5: Celebration Completion -->
+    <section id="screen-complete" class="screen hidden" aria-labelledby="completeHeading">
+      <div class="completion-card">
+        <div class="trophy-badge" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h2 class="completion-title" id="completeHeading">挑戰完成！</h2>
+        <p class="completion-sub" id="completeSubText">多謝參與！你的答案同完成時間已經成功記錄。</p>
+
+        <div class="completion-metrics">
+          <div class="metric-tile">
+            <div class="metric-label" id="metricPlayerLabel">參賽者</div>
+            <div class="metric-value" id="completeName" style="font-size: 19px;">—</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label" id="metricId3Label">證件尾 3 位</div>
+            <div class="metric-value tabular" id="completeId3">—</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label" id="metricTimeLabel">完成時間</div>
+            <div class="metric-value tabular" id="completeTime">—</div>
+          </div>
+          <div class="metric-tile hidden" id="completeScoreTile">
+            <div class="metric-label" id="metricScoreLabel">總分</div>
+            <div class="metric-value tabular" id="completeScore">—</div>
+          </div>
+        </div>
+
+        <div class="completion-notice" id="completeNotice">
+          為確保比賽公平，活動期間不會公開正確答案。得獎結果將於 <strong>16:00 後於大西洋銀行攤位</strong>核實及公佈！
+        </div>
+
+        <button type="button" class="btn btn-play btn-xl" id="btnNextParticipant">下一位參賽者</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: PIN-Protected Organiser Dashboard -->
+    <section id="screen-admin" class="screen hidden" aria-labelledby="adminHeading">
+      <div class="card-panel">
+        <div class="admin-toolbar" style="margin-bottom: 12px;">
+          <div>
+            <div class="panel-eyebrow" id="adminEyebrow">大西洋銀行內部專用</div>
+            <h2 class="panel-title" id="adminHeading">主辦方管理後台</h2>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btnExitAdmin">返回遊戲</button>
+        </div>
+
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="admin-tab active" data-tab="leaderboard" id="tabLeaderboard" role="tab">排行榜及紀錄</button>
+          <button type="button" class="admin-tab" data-tab="tiebreaker" id="tabTiebreaker" role="tab">加時賽 (QT1–QT3)</button>
+          <button type="button" class="admin-tab" data-tab="answerkey" id="tabAnswerKey" role="tab">標準答案</button>
+          <button type="button" class="admin-tab" data-tab="settings" id="tabSettings" role="tab">攤位設定</button>
+        </div>
+
+        <!-- TAB 1: Leaderboard -->
+        <div id="admin-tab-leaderboard" class="admin-tab-panel">
+          <div class="admin-stats-strip">
+            <div class="metric-tile"><div class="metric-label" id="statPlayersLabel">總參賽人數</div><div class="metric-value tabular" id="statAttempts">0</div></div>
+            <div class="metric-tile"><div class="metric-label" id="statTopScoreLabel">最高分</div><div class="metric-value tabular" id="statTopScore">—</div></div>
+            <div class="metric-tile"><div class="metric-label" id="statFastestLabel">最快時間</div><div class="metric-value tabular" id="statFastest">—</div></div>
+            <div class="metric-tile"><div class="metric-label" id="statAvgScoreLabel">平均分</div><div class="metric-value tabular" id="statAvgScore">—</div></div>
+          </div>
+
+          <div id="tieAlertBanner" class="alert-box alert-danger hidden" style="margin-bottom: 16px;"></div>
+
+          <div class="admin-toolbar">
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnExportCsv">匯出 CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson">備份 JSON</button>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="btnClearAttempts">清除全部紀錄</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr id="leaderboardHeadRow">
+                  <th>排名</th>
+                  <th>參賽者</th>
+                  <th>證件尾 3 位</th>
+                  <th>分數</th>
+                  <th>R1/R2/R3</th>
+                  <th>完成時間</th>
+                  <th>狀態</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: Tie-Breaker Mode -->
+        <div id="admin-tab-tiebreaker" class="admin-tab-panel hidden">
+          <div class="alert-box alert-info" id="tbProcedureBox" style="margin-bottom: 16px;"></div>
+
+          <div class="tb-selector" id="tbSelector">
+            <button type="button" class="btn btn-primary btn-sm" data-tb="0">QT1：現金回贈</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tb="1">QT2：儲蓄目標</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tb="2">QT3：精明投資</button>
+          </div>
+
+          <div class="tb-stage">
+            <div class="tb-header">
+              <div>
+                <div class="panel-eyebrow" id="tbCode">加時賽 • QT1</div>
+                <h3 style="margin:0; font-size:22px; color:var(--bnu-navy);" id="tbTitle">現金回贈挑戰</h3>
+              </div>
+
+              <div class="tb-timer-box">
+                <div class="tb-clock tabular" id="tbClock">30.0s</div>
+                <button type="button" class="btn btn-play btn-sm" id="btnTbStart">開始 30 秒</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnTbReset">重設</button>
+              </div>
+            </div>
+
+            <p style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0 0 16px;" id="tbPrompt"></p>
+            <div class="options-grid" id="tbOptions"></div>
+
+            <div style="margin-top: 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnTbToggleAnswer">顯示標準答案（僅限職員）</button>
+              <span id="tbKeepHiddenNote" style="font-size: 12.5px; color: var(--text-muted);">參賽者望住 iPad 時請保持隱藏。</span>
+            </div>
+
+            <div class="tb-answer-reveal hidden" id="tbAnswerBox">
+              <div style="font-weight: 800; font-size: 15.5px;" id="tbAnswerText"></div>
+              <div style="margin-top: 4px; font-size: 14px;" id="tbCalcText"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Questions & Answers Customizer -->
+        <div id="admin-tab-answerkey" class="admin-tab-panel hidden">
+          <div class="admin-toolbar">
+            <div class="ios-segment" role="tablist" aria-label="Question bank type">
+              <button type="button" class="ios-segment-btn active" id="btnBankMain" data-bank="main">正式題庫</button>
+              <button type="button" class="ios-segment-btn" id="btnBankTie" data-bank="tie">加時賽題庫</button>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <span class="bank-summary-bar tabular" id="bankSummaryBar">10 題 • 滿分 18 分</span>
+              <button type="button" class="btn btn-play btn-sm" id="btnAddQuestion">+ 新增題目</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnExportBank">匯出題庫</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnImportBank">匯入題庫</button>
+              <input type="file" id="inputImportBank" accept="application/json,.json" class="hidden" />
+              <button type="button" class="btn btn-danger btn-sm" id="btnResetBank">還原預設</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr id="answerKeyHeadRow">
+                  <th>ID</th>
+                  <th>回合</th>
+                  <th>題目及主題</th>
+                  <th>標準答案</th>
+                  <th>分數</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="answerKeyBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 4: Settings -->
+        <div id="admin-tab-settings" class="admin-tab-panel hidden">
+          <div class="settings-grid">
+            <div class="setting-item">
+              <h4 id="setRandTitle">隨機排列題目及選項</h4>
+              <p id="setRandDesc">每個回合內隨機排列題目，並打亂 A–D 選項次序以防洩題。</p>
+              <label class="consent-pill"><input type="checkbox" id="settingRandomize" /><span id="setRandCheck">啟用隨機排列（建議）</span></label>
+            </div>
+            <div class="setting-item">
+              <h4 id="setScoreTitle">完成後顯示總分</h4>
+              <p id="setScoreDesc">正確答案永遠隱藏；可選擇於完成畫面顯示參賽者總分。</p>
+              <label class="consent-pill"><input type="checkbox" id="settingShowScore" /><span id="setScoreCheck">顯示總分</span></label>
+            </div>
+            <div class="setting-item">
+              <h4 id="setTimeTitle">限時設定（分鐘）</h4>
+              <p id="setTimeDesc">預設為 5 分鐘，系統會同步精準記錄毫秒級完成時間。</p>
+              <div class="field"><input type="number" id="settingDurationMin" min="1" max="30" value="5" /></div>
+            </div>
+            <div class="setting-item">
+              <h4 id="setPinTitle">職員管理密碼（PIN）</h4>
+              <p id="setPinDesc">進入主辦方管理後台的密碼（預設：<code>2026</code>）。</p>
+              <div class="field"><input type="text" id="settingPin" maxlength="8" /></div>
+            </div>
+          </div>
+          <div style="margin-top: 18px; display:flex; align-items:center; gap:12px;">
+            <button type="button" class="btn btn-primary" id="btnSaveSettings">儲存設定</button>
+            <span id="settingsSavedMsg" style="font-size: 14px; font-weight: 700; color: var(--emerald);" class="hidden">已儲存！</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Competition Rules -->
+  <div id="modalRules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalRulesTitle">
+    <div class="modal-card wide">
+      <h3 class="modal-title" id="modalRulesTitle">比賽規則</h3>
+      <p class="modal-sub" id="modalRulesSub">BNU 理財智醒挑戰賽 — 澳門大學開放日</p>
+      <div class="table-wrap" style="max-height: 50vh; overflow-y: auto;">
+        <table class="data-table"><thead><tr id="rulesHeadRow"><th>項目</th><th>規則</th></tr></thead><tbody id="rulesModalBody"></tbody></table>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btnCloseRulesModal">明白</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Organiser PIN -->
+  <div id="modalPin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalPinTitle">
+    <div class="modal-card">
+      <h3 class="modal-title" id="modalPinTitle">職員專區登入</h3>
+      <p class="modal-sub" id="modalPinSub">請輸入大西洋銀行職員密碼（預設：<strong>2026</strong>）。</p>
+      <form id="pinForm">
+        <div class="field">
+          <label for="inputPin" id="pinLabel">職員密碼</label>
+          <input id="inputPin" type="password" inputmode="numeric" autocomplete="off" placeholder="輸入密碼" required />
+        </div>
+        <div id="pinError" class="alert-box alert-danger hidden" style="margin-top: 12px;">密碼不正確，請再試一次。</div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelPin">取消</button>
+          <button type="submit" class="btn btn-primary" id="btnUnlockPin">解鎖</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Attempt Detail Inspector -->
+  <div id="modalDetail" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalDetailTitle">
+    <div class="modal-card wide">
+      <h3 class="modal-title" id="modalDetailTitle">作答紀錄</h3>
+      <p class="modal-sub" id="modalDetailSub"></p>
+      <div class="table-wrap" style="max-height: 48vh; overflow-y: auto;">
+        <table class="data-table">
+          <thead><tr id="detailHeadRow"><th>題號</th><th>主題</th><th>所選答案</th><th>標準答案</th><th>得分</th></tr></thead>
+          <tbody id="modalDetailBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btnCloseDetailModal">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Question & Answer Editor -->
+  <div id="modalQuestionEditor" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qEditorTitle">
+    <div class="modal-card wide">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+        <h3 class="modal-title" id="qEditorTitle" style="margin:0;">編輯題目</h3>
+        <div class="ios-segment" id="qEditorLangSeg">
+          <button type="button" class="ios-segment-btn active" data-edlang="zh-HK">繁體中文 (HK)</button>
+          <button type="button" class="ios-segment-btn" data-edlang="en">English</button>
+        </div>
+      </div>
+
+      <form id="qEditorForm" novalidate>
+        <div class="editor-scroll">
+          <div id="qEditorError" class="alert-box alert-danger hidden"></div>
+
+          <div class="editor-row-3" id="qEditorMetaRow">
+            <div class="field" id="qEditorRoundWrap">
+              <label for="edRound" id="edRoundLabel">所屬回合</label>
+              <select id="edRound">
+                <option value="1">第 1 回合 • 理財智商</option>
+                <option value="2">第 2 回合 • 校園生活</option>
+                <option value="3">第 3 回合 • 極速心算</option>
+              </select>
+            </div>
+            <div class="field" id="qEditorPointsWrap">
+              <label for="edPoints" id="edPointsLabel">題目分數</label>
+              <input id="edPoints" type="number" min="1" max="10" value="1" />
+            </div>
+            <div class="field">
+              <label id="edCorrectLabel">正確答案</label>
+              <div class="correct-picker" id="edCorrectPicker">
+                <button type="button" class="correct-pick-btn" data-key="A">A</button>
+                <button type="button" class="correct-pick-btn" data-key="B">B</button>
+                <button type="button" class="correct-pick-btn" data-key="C">C</button>
+                <button type="button" class="correct-pick-btn" data-key="D">D</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="edTitle" id="edTitleLabel">題目主題</label>
+            <input id="edTitle" type="text" placeholder="例如：需要 vs 想要" />
+          </div>
+
+          <div class="field">
+            <label for="edPrompt" id="edPromptLabel">題目內容</label>
+            <textarea id="edPrompt" placeholder="輸入完整題目..."></textarea>
+          </div>
+
+          <div class="field">
+            <label id="edOptionsLabel">選項內容（A – D）</label>
+            <div class="editor-options-grid">
+              <div class="editor-opt-row">
+                <span class="editor-opt-badge" data-optbadge="A">A</span>
+                <input id="edOptA" type="text" placeholder="選項 A" />
+              </div>
+              <div class="editor-opt-row">
+                <span class="editor-opt-badge" data-optbadge="B">B</span>
+                <input id="edOptB" type="text" placeholder="選項 B" />
+              </div>
+              <div class="editor-opt-row">
+                <span class="editor-opt-badge" data-optbadge="C">C</span>
+                <input id="edOptC" type="text" placeholder="選項 C" />
+              </div>
+              <div class="editor-opt-row">
+                <span class="editor-opt-badge" data-optbadge="D">D</span>
+                <input id="edOptD" type="text" placeholder="選項 D" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field hidden" id="qEditorCalcWrap">
+            <label for="edCalc" id="edCalcLabel">計算步驟 / 職員備註（加時賽專用）</label>
+            <input id="edCalc" type="text" placeholder="例如：1,200 × 0.85 × 0.95 = MOP 969" />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelQEditor">取消</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveQEditor">儲存題目</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./data/questions.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
