@@ -244,17 +244,20 @@
             <div class="panel-eyebrow" id="adminEyebrow">大西洋銀行內部專用</div>
             <h2 class="panel-title" id="adminHeading">主辦方管理後台</h2>
           </div>
-          <button type="button" class="btn btn-secondary" id="btnExitAdmin">返回遊戲</button>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-play btn-sm" id="btnOpenCeremony" style="min-height:42px; padding:8px 18px;">開啟頒獎畫面</button>
+            <button type="button" class="btn btn-secondary" id="btnExitAdmin">返回遊戲</button>
+          </div>
         </div>
 
         <div class="admin-tabs" role="tablist">
           <button type="button" class="admin-tab active" data-tab="leaderboard" id="tabLeaderboard" role="tab">排行榜及紀錄</button>
-          <button type="button" class="admin-tab" data-tab="tiebreaker" id="tabTiebreaker" role="tab">加時賽 (QT1–QT3)</button>
-          <button type="button" class="admin-tab" data-tab="answerkey" id="tabAnswerKey" role="tab">標準答案</button>
+          <button type="button" class="admin-tab" data-tab="tiebreaker" id="tabTiebreaker" role="tab">加時賽</button>
+          <button type="button" class="admin-tab" data-tab="answerkey" id="tabAnswerKey" role="tab">題庫及答案</button>
           <button type="button" class="admin-tab" data-tab="settings" id="tabSettings" role="tab">攤位設定</button>
         </div>
 
-        <!-- TAB 1: Leaderboard -->
+        <!-- TAB 1: Leaderboard & Multi-Device Merge -->
         <div id="admin-tab-leaderboard" class="admin-tab-panel">
           <div class="admin-stats-strip">
             <div class="metric-tile"><div class="metric-label" id="statPlayersLabel">總參賽人數</div><div class="metric-value tabular" id="statAttempts">0</div></div>
@@ -263,14 +266,17 @@
             <div class="metric-tile"><div class="metric-label" id="statAvgScoreLabel">平均分</div><div class="metric-value tabular" id="statAvgScore">—</div></div>
           </div>
 
-          <div id="tieAlertBanner" class="alert-box alert-danger hidden" style="margin-bottom: 16px;"></div>
+          <div id="tieAlertBanner" class="alert-box alert-danger hidden" style="margin-bottom: 14px;"></div>
+          <div id="mergeAlertBanner" class="alert-box alert-info hidden" style="margin-bottom: 14px;"></div>
 
           <div class="admin-toolbar">
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btnExportCsv">匯出 CSV</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson">備份 JSON</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnMergeDevices" style="min-height:40px; padding:6px 15px;">合併多部裝置 JSON</button>
+              <input type="file" id="inputMergeDevices" accept="application/json,.json" multiple class="hidden" />
+              <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson" style="min-height:40px; padding:6px 15px;">匯出本機 JSON</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnExportCsv" style="min-height:40px; padding:6px 15px;">匯出 CSV</button>
             </div>
-            <button type="button" class="btn btn-danger btn-sm" id="btnClearAttempts">清除全部紀錄</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnClearAttempts" style="min-height:40px; padding:6px 14px;">清除全部紀錄</button>
           </div>
 
           <div class="table-wrap">
@@ -279,7 +285,8 @@
                 <tr id="leaderboardHeadRow">
                   <th>排名</th>
                   <th>參賽者</th>
-                  <th>證件尾 3 位</th>
+                  <th>聯絡 / 資料</th>
+                  <th>裝置</th>
                   <th>分數</th>
                   <th>R1/R2/R3</th>
                   <th>完成時間</th>
